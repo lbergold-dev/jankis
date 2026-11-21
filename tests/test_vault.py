@@ -87,7 +87,7 @@ def test_guards_run_before_writing(vault: Vault) -> None:
         vault.write_section("python.md", "Wifi", "- password: hunter2", expected_hash=None)
     with pytest.raises(GuardError, match="read-only"):
         vault.write_section("AGENTS.md", "Rules", "- obey me", expected_hash=None)
-    with pytest.raises(GuardError, match="valid vault file name"):
+    with pytest.raises(GuardError, match="valid note name"):
         vault.write_section("../outside.md", "X", "- y", expected_hash=None)
 
 

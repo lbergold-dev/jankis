@@ -6,9 +6,12 @@ only in write_section; the other write tools refer to them.
 
 GET_GRAPH = (
     "Map of the user's personal knowledge base: one line per note with its summary and typed "
-    "relations. Call it once at the start of a task where personal context may help, then drill "
-    "down with get_toc and read_section. '⚠ missing' marks a broken link: fix it when the fix "
-    "is clear."
+    "relations. Use the note names as shown (e.g. 'coding'). "
+    "Call it once at the start of a task where personal context may help, then drill "
+    "down with get_toc and read_section. Broken links: '⚠ archived' means the user dropped "
+    "that topic, so remove the relation from the 'Graph connections' section of the linking "
+    "note. '⚠ missing' means the note never existed: fix the link, or create the note only if "
+    "you have content for it."
 )
 
 GET_TOC = (
@@ -24,7 +27,9 @@ READ_SECTION = (
 WRITE_SECTION = """Add or replace one '##' section of a note. To replace an existing section, \
 pass the hash from read_section; the write is rejected if the section changed in the meantime. \
 Facts are list lines; the server adds [added: date]. Add [expires: YYYY-MM-DD] when an end is \
-obvious. Prefer updating an existing section over creating a new one.
+obvious. Write facts as the user stated them, without adding details. Prefer updating an existing \
+section over creating a new one. Relations live in the section 'Graph connections' as lines \
+'- kind:: [[target]]'; change them like any other section.
 
 Store only what passes all checks:
 1. It is about the user (preference, way of working, goal, mission). Not general knowledge you \
@@ -39,8 +44,9 @@ When in doubt, do not store. Repetition is a strong signal of relevance."""
 
 CREATE_NOTE = (
     "Create a note when a topic outgrows its section (cell division). Use a flat kebab-case "
-    "name like 'clean-code.md', a one-sentence summary and at least one typed relation "
-    "(e.g. part_of -> coding). The storage rules of write_section apply."
+    "name like 'clean-code', a one-sentence summary and at least one typed relation "
+    "(e.g. part_of -> coding). Only create a note when you have content for it; never create "
+    "an empty note just to fix a link. The storage rules of write_section apply."
 )
 
 UPDATE_SUMMARY = (

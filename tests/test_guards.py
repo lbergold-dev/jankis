@@ -109,3 +109,17 @@ def test_each_kind_of_secret_is_named() -> None:
     found = find_sensitive_data("password: x and DE89 3704 0044 0532 0130 00")
     assert "a password or PIN" in found
     assert "an IBAN" in found
+
+
+# --- Note names with or without .md ------------------------------------------------------------
+
+
+@pytest.mark.parametrize("name", ["coding", "coding.md", " coding "])
+def test_note_names_work_with_and_without_md(tmp_path: Path, name: str) -> None:
+    assert resolve_vault_file(tmp_path, name) == (tmp_path / "coding.md").resolve()
+
+
+@pytest.mark.parametrize("name", ["AGENTS", "log"])
+def test_short_names_cannot_bypass_the_read_only_protection(name: str) -> None:
+    with pytest.raises(GuardError, match="read-only"):
+        ensure_writable(name)

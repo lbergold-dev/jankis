@@ -21,6 +21,7 @@ from agents_brain.guards import (
     GuardError,
     ensure_no_sensitive_data,
     ensure_writable,
+    note_file_name,
     resolve_vault_file,
 )
 from agents_brain.markdown import (
@@ -70,6 +71,11 @@ class Vault:
         """All active notes (the archive is not included), sorted by name."""
         return sorted(path.name for path in self.root.glob("*.md") if path.is_file())
 
+    def archived_note_names(self) -> list[str]:
+        """Notes (or parts of notes) that were moved to the archive."""
+        archive = self.root / ARCHIVE_FOLDER
+        return sorted(path.name for path in archive.glob("*.md")) if archive.is_dir() else []
+
     def read_note(self, name: str) -> Note:
         path = resolve_vault_file(self.root, name)
         if not path.is_file():
@@ -77,6 +83,7 @@ class Vault:
         return parse_note(path.read_text(encoding="utf-8"))
 
     def read_section(self, name: str, heading: str) -> SectionContent:
+        name = note_file_name(name)
         section = self.read_note(name).find_section(heading)
         if section is None:
             raise VaultError(f"Note '{name}' has no section '## {heading}'. Check get_toc.")
@@ -93,6 +100,7 @@ class Vault:
         To replace an existing section, `expected_hash` must be the hash from the last read.
         If someone changed the section in between, the write is rejected.
         """
+        name = note_file_name(name)
         ensure_writable(name)
         _check_heading(heading)
         _check_body(body)
@@ -119,6 +127,7 @@ class Vault:
 
     def create_note(self, name: str, title: str, summary: str, relations: list[Relation]) -> None:
         """Create a new note. Every note needs a summary and at least one relation (no orphans)."""
+        name = note_file_name(name)
         ensure_writable(name)
         path = resolve_vault_file(self.root, name)
         _check_one_line("title", title)
@@ -143,6 +152,7 @@ class Vault:
 
     def update_summary(self, name: str, summary: str) -> None:
         """Change the one-sentence summary of a note (shown in the map)."""
+        name = note_file_name(name)
         ensure_writable(name)
         _check_one_line("summary", summary)
         ensure_no_sensitive_data(summary)
@@ -155,6 +165,7 @@ class Vault:
 
     def archive_note(self, name: str) -> None:
         """Move a whole note into the archive. It disappears from the map but stays in Git."""
+        name = note_file_name(name)
         ensure_writable(name)
         with self._write_lock:
             path = resolve_vault_file(self.root, name)
@@ -168,6 +179,7 @@ class Vault:
 
     def archive_section(self, name: str, heading: str, expected_hash: str) -> None:
         """Move one section into the archive. Needs the hash, like any other change."""
+        name = note_file_name(name)
         ensure_writable(name)
         if heading == GRAPH_CONNECTIONS:
             raise VaultError("The graph connections cannot be archived; edit them instead.")

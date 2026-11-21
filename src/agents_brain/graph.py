@@ -4,38 +4,63 @@ The map is the first thing an agent loads: one short line per note, so it can de
 look without opening anything. The table of contents is the second step: what is inside a note.
 """
 
-from agents_brain.guards import CONSTITUTION_FILE
+from dataclasses import dataclass
+
+from agents_brain.guards import CONSTITUTION_FILE, note_file_name
 from agents_brain.markdown import GRAPH_CONNECTIONS, Relation, first_line
 from agents_brain.vault import Vault
 
-MISSING_MARK = "⚠ missing"
+ARCHIVED_MARK = "⚠ archived"  # the linked note was archived on purpose
+MISSING_MARK = "⚠ missing"  # the linked note never existed (or was deleted by hand)
+_MAP_HEADER = (
+    "note | summary | relations  "
+    "(⚠ archived = linked note was archived on purpose; ⚠ missing = it does not exist)"
+)
 _NO_SUMMARY = "(no summary yet)"
 
 
+@dataclass(frozen=True)
+class _LinkChecker:
+    """Knows which notes are active and which are archived, to mark broken links."""
+
+    active: set[str]
+    archived: set[str]
+
+    @classmethod
+    def for_vault(cls, vault: Vault) -> "_LinkChecker":
+        return cls(active=set(vault.note_names()), archived=set(vault.archived_note_names()))
+
+    def mark(self, target: str) -> str:
+        note = note_file_name(target.split("#", 1)[0])  # 'coding#Python' -> 'coding.md'
+        if note in self.active:
+            return ""
+        return ARCHIVED_MARK if note in self.archived else MISSING_MARK
+
+
 def build_map(vault: Vault) -> str:
-    """One line per note: name | summary | relations. Dead links are marked."""
-    existing_notes = set(vault.note_names())
-    lines = ["note | summary | relations  (⚠ missing = linked note does not exist)"]
+    """One line per note: name | summary | relations. Broken links are marked."""
+    links = _LinkChecker.for_vault(vault)
+    lines = [_MAP_HEADER]
     for name in vault.note_names():
         if name == CONSTITUTION_FILE:
             continue  # agents already receive AGENTS.md as their instructions
         note = vault.read_note(name)
         summary = note.frontmatter.get("summary", _NO_SUMMARY)
-        relations = _format_relations(note.relations, existing_notes)
-        lines.append(f"{name} | {summary} | {relations}")
+        lines.append(f"{_short_name(name)} | {summary} | {_format_relations(note.relations, links)}")
     return "\n".join(lines)
 
 
 def build_toc(vault: Vault, name: str) -> str:
     """Summary, dates, relations and every `##` section with its first line."""
+    name = note_file_name(name)
     note = vault.read_note(name)
-    existing_notes = set(vault.note_names())
+    links = _LinkChecker.for_vault(vault)
     frontmatter = note.frontmatter
 
     lines = [
-        f"{name}: {frontmatter.get('summary', _NO_SUMMARY)}",
+        f"{_short_name(name)}: {frontmatter.get('summary', _NO_SUMMARY)}",
         f"created {frontmatter.get('created', '?')} · updated {frontmatter.get('updated', '?')}",
-        f"relations: {_format_relations(note.relations, existing_notes)}",
+        f"relations: {_format_relations(note.relations, links)}",
         "sections:",
     ]
     for section in note.sections:
@@ -45,20 +70,16 @@ def build_toc(vault: Vault, name: str) -> str:
     return "\n".join(lines)
 
 
-def _format_relations(relations: list[Relation], existing_notes: set[str]) -> str:
+def _format_relations(relations: list[Relation], links: _LinkChecker) -> str:
     if not relations:
         return "—"
-    return ", ".join(_format_relation(relation, existing_notes) for relation in relations)
+    formatted = []
+    for relation in relations:
+        mark = links.mark(relation.target)
+        formatted.append(f"{relation.kind} → {relation.target}" + (f" {mark}" if mark else ""))
+    return ", ".join(formatted)
 
 
-def _format_relation(relation: Relation, existing_notes: set[str]) -> str:
-    text = f"{relation.kind} → {relation.target}"
-    if _target_note(relation.target) not in existing_notes:
-        text += f" {MISSING_MARK}"
-    return text
-
-
-def _target_note(target: str) -> str:
-    """'coding#Python' and 'coding' both point to the note 'coding.md'."""
-    note_name = target.split("#", 1)[0].strip()
-    return note_name if note_name.endswith(".md") else f"{note_name}.md"
+def _short_name(file_name: str) -> str:
+    """Show notes the way links are written: 'coding', not 'coding.md'."""
+    return file_name.removesuffix(".md")

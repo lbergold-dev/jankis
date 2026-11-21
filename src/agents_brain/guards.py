@@ -28,29 +28,40 @@ class GuardError(Exception):
     """Raised when a request would break a safety rule of the vault."""
 
 
-def resolve_vault_file(vault_root: Path, file_name: str) -> Path:
-    """Turn a file name from an agent into a safe absolute path inside the vault.
+def note_file_name(name: str) -> str:
+    """Agents may write a note name with or without '.md' ('coding' or 'coding.md').
+
+    Links and the map use the short form, like Obsidian's [[coding]]; files use the long form.
+    """
+    name = name.strip()
+    return name if name.endswith(".md") else f"{name}.md"
+
+
+def resolve_vault_file(vault_root: Path, name: str) -> Path:
+    """Turn a note name from an agent into a safe absolute path inside the vault.
 
     Only flat, kebab-case Markdown names (plus AGENTS.md) are accepted. This blocks path tricks
     like "../.env", absolute paths, hidden files and the archive folder in one simple rule.
     """
+    file_name = note_file_name(name)
     if not _is_allowed_file_name(file_name):
         raise GuardError(
-            f"'{file_name}' is not a valid vault file name. "
-            "Use a flat kebab-case name like 'clean-code.md' (no folders)."
+            f"'{name}' is not a valid note name. "
+            "Use a flat kebab-case name like 'clean-code' (no folders)."
         )
 
     path = (vault_root / file_name).resolve()
     # Second line of defence: a symlink inside the vault must not point outside of it.
     if path.parent != vault_root.resolve():
-        raise GuardError(f"'{file_name}' points outside the vault.")
+        raise GuardError(f"'{name}' points outside the vault.")
     return path
 
 
-def ensure_writable(file_name: str) -> None:
+def ensure_writable(name: str) -> None:
     """Reject changes to files that only the owner (or the server) may change."""
-    if file_name in READ_ONLY_FILES:
-        raise GuardError(f"'{file_name}' is read-only for agents.")
+    # Normalize first, so 'AGENTS' cannot slip past the check that protects 'AGENTS.md'.
+    if note_file_name(name) in READ_ONLY_FILES:
+        raise GuardError(f"'{name}' is read-only for agents.")
 
 
 def _is_allowed_file_name(file_name: str) -> bool:

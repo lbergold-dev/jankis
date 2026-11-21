@@ -32,12 +32,22 @@ def vault(tmp_path: Path) -> Vault:
 
 def test_map_has_one_line_per_note_with_summary_and_relations(vault: Vault) -> None:
     lines = build_map(vault).splitlines()
-    assert "coding.md | Hub for programming | has_part → python" in lines
-    assert any(line.startswith("python.md | Python preferences | part_of → coding") for line in lines)
+    assert "coding | Hub for programming | has_part → python" in lines
+    assert any(line.startswith("python | Python preferences | part_of → coding") for line in lines)
 
 
 def test_map_marks_dead_links(vault: Vault) -> None:
     assert "prefers_over → java ⚠ missing" in build_map(vault)
+
+
+def test_map_tells_archived_links_apart_from_missing_ones(vault: Vault) -> None:
+    vault.create_note("java.md", "Java", "Java notes", [Relation("part_of", "coding")])
+    vault.archive_note("java")
+    vault.create_note("rust.md", "Rust", "Rust notes", [Relation("relates_to", "zig")])
+
+    graph = build_map(vault)
+    assert "prefers_over → java ⚠ archived" in graph
+    assert "relates_to → zig ⚠ missing" in graph
 
 
 def test_map_leaves_out_agents_md(vault: Vault) -> None:
@@ -46,7 +56,7 @@ def test_map_leaves_out_agents_md(vault: Vault) -> None:
 
 def test_toc_shows_dates_relations_and_sections_with_first_line(vault: Vault) -> None:
     toc = build_toc(vault, "python.md")
-    assert "python.md: Python preferences" in toc
+    assert "python: Python preferences" in toc
     assert "created 2026-11-21 · updated 2026-11-21" in toc
     assert "part_of → coding" in toc
     assert "- Tooling: - Uses uv for projects [added: 2026-11-21]" in toc

@@ -91,7 +91,7 @@ def test_create_write_read_and_archive(server: FastMCP) -> None:
          relations=relations)
     call(server, "write_section", note="python.md", heading="Tooling", content="- Uses uv")
 
-    assert "python.md | Python prefs | part_of → coding ⚠ missing" in call(server, "get_graph")
+    assert "python | Python prefs | part_of → coding ⚠ missing" in call(server, "get_graph")
     assert "- Tooling: - Uses uv" in call(server, "get_toc", note="python.md")
 
     section = call(server, "read_section", note="python.md", heading="Tooling")
@@ -107,7 +107,7 @@ def test_summary_can_be_updated(server: FastMCP) -> None:
     call(server, "create_note", note="java.md", title="Java", summary="Old",
          relations=[{"kind": "part_of", "target": "coding"}])
     call(server, "update_summary", note="java.md", summary="No longer used")
-    assert "java.md | No longer used" in call(server, "get_graph")
+    assert "java | No longer used" in call(server, "get_graph")
 
 
 # --- Errors reach the agent as clear messages --------------------------------------------------
@@ -117,7 +117,7 @@ def test_summary_can_be_updated(server: FastMCP) -> None:
     ("tool", "arguments", "message"),
     [
         ("write_section", {"note": "AGENTS.md", "heading": "X", "content": "- y"}, "read-only"),
-        ("write_section", {"note": "../x.md", "heading": "X", "content": "- y"}, "file name"),
+        ("write_section", {"note": "../x.md", "heading": "X", "content": "- y"}, "note name"),
         ("read_section", {"note": "missing.md", "heading": "X"}, "does not exist"),
         ("archive", {"note": "missing.md", "heading": "X"}, "needs the hash"),
     ],
@@ -183,3 +183,11 @@ def test_http_request_with_fake_token_is_rejected(http_client: TestClient) -> No
     with http_client as client:
         response = client.post("/mcp", json=MCP_REQUEST, headers=headers)
     assert response.status_code == 401
+
+
+def test_tools_accept_note_names_as_shown_in_the_map(server: FastMCP) -> None:
+    call(server, "create_note", note="coding", title="Coding", summary="Hub",
+         relations=[{"kind": "belongs_to", "target": "00-me"}])
+    call(server, "write_section", note="coding", heading="Style", content="- Clean code")
+    assert "Clean code" in call(server, "read_section", note="coding", heading="Style")
+    assert "coding: Hub" in call(server, "get_toc", note="coding.md")
