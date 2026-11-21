@@ -13,8 +13,11 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+from agents_brain.access_log import ACCESS_LOG_FILE, AccessLog
+from agents_brain.change_log import ChangeLog
 from agents_brain.guards import (
     ARCHIVE_FOLDER,
+    CHANGE_LOG_FILE,
     GuardError,
     ensure_no_sensitive_data,
     ensure_writable,
@@ -49,12 +52,17 @@ class SectionContent:
 
 
 class Vault:
-    """All file access to the vault folder."""
+    """All file access to the vault folder.
+
+    Every read of a section is noted in the access log, every change in the change log (log.md).
+    """
 
     def __init__(self, root: Path, today: Callable[[], date] = date.today) -> None:
         self.root = root.resolve()
         self._today = today
         self._write_lock = threading.Lock()
+        self.access_log = AccessLog(self.root / ACCESS_LOG_FILE)
+        self._change_log = ChangeLog(self.root / CHANGE_LOG_FILE)
 
     # --- Reading ------------------------------------------------------------------------------
 
@@ -72,6 +80,7 @@ class Vault:
         section = self.read_note(name).find_section(heading)
         if section is None:
             raise VaultError(f"Note '{name}' has no section '## {heading}'. Check get_toc.")
+        self.access_log.record_read(name, heading, self._today())
         return SectionContent(heading=heading, body=section.body, hash=section_hash(section.body))
 
     # --- Writing ------------------------------------------------------------------------------
@@ -94,7 +103,7 @@ class Vault:
             section = note.find_section(heading)
             if section is None:
                 if expected_hash is not None:
-                    raise VaultError(f"Section '## {heading}' no longer exists. Read the note again.")
+                    raise VaultError(f"Section '## {heading}' no longer exists. Read it again.")
                 section = Section(heading=heading, body="")
                 note.sections.append(section)
             elif expected_hash != section_hash(section.body):
@@ -105,8 +114,7 @@ class Vault:
 
             today = self._today()
             section.body = add_missing_dates(body.strip("\n"), today)
-            note.frontmatter["updated"] = today.isoformat()
-            self._save(name, note)
+            self._save_change(name, note, today, "write_section", f"{name}#{heading}")
         return SectionContent(heading=heading, body=section.body, hash=section_hash(section.body))
 
     def create_note(self, name: str, title: str, summary: str, relations: list[Relation]) -> None:
@@ -121,17 +129,17 @@ class Vault:
             _check_relation(relation)
         ensure_no_sensitive_data(f"{title}\n{summary}")
 
-        today = self._today().isoformat()
+        today = self._today()
         relation_lines = "\n".join(f"- {r.kind}:: [[{r.target}]]" for r in relations)
         note = Note(
-            frontmatter={"summary": summary, "created": today, "updated": today},
+            frontmatter={"summary": summary, "created": today.isoformat()},
             preamble=f"# {title}",
             sections=[Section(heading=GRAPH_CONNECTIONS, body=relation_lines)],
         )
         with self._write_lock:
             if path.exists():
                 raise VaultError(f"Note '{name}' already exists. Update it instead of creating it.")
-            self._save(name, note)
+            self._save_change(name, note, today, "create_note", name)
 
     def update_summary(self, name: str, summary: str) -> None:
         """Change the one-sentence summary of a note (shown in the map)."""
@@ -141,8 +149,7 @@ class Vault:
         with self._write_lock:
             note = self.read_note(name)
             note.frontmatter["summary"] = summary
-            self._touch(note)
-            self._save(name, note)
+            self._save_change(name, note, self._today(), "update_summary", name)
 
     # --- Archiving ----------------------------------------------------------------------------
 
@@ -153,9 +160,11 @@ class Vault:
             path = resolve_vault_file(self.root, name)
             if not path.is_file():
                 raise VaultError(f"Note '{name}' does not exist.")
-            marker = f"<!-- archived note, {self._today().isoformat()} -->"
+            today = self._today()
+            marker = f"<!-- archived note, {today.isoformat()} -->"
             self._append_to_archive(name, f"{marker}\n{path.read_text(encoding='utf-8')}")
             path.unlink()
+            self._change_log.record("archive_note", name, today)
 
     def archive_section(self, name: str, heading: str, expected_hash: str) -> None:
         """Move one section into the archive. Needs the hash, like any other change."""
@@ -169,19 +178,19 @@ class Vault:
                 raise VaultError(f"Note '{name}' has no section '## {heading}'.")
             if expected_hash != section_hash(section.body):
                 raise VaultError(f"Section '## {heading}' was changed since you read it.")
-            archived = f"## {heading} (archived {self._today().isoformat()})\n{section.body}"
+            today = self._today()
+            archived = f"## {heading} (archived {today.isoformat()})\n{section.body}"
             self._append_to_archive(name, archived)
             note.sections.remove(section)
-            self._touch(note)
-            self._save(name, note)
+            self._save_change(name, note, today, "archive_section", f"{name}#{heading}")
 
     # --- Internals ----------------------------------------------------------------------------
 
-    def _touch(self, note: Note) -> None:
-        note.frontmatter["updated"] = self._today().isoformat()
-
-    def _save(self, name: str, note: Note) -> None:
+    def _save_change(self, name: str, note: Note, today: date, operation: str, target: str) -> None:
+        """Set `updated`, save the note and add the change to log.md. Caller holds the lock."""
+        note.frontmatter["updated"] = today.isoformat()
         _write_atomically(resolve_vault_file(self.root, name), render_note(note))
+        self._change_log.record(operation, target, today)
 
     def _append_to_archive(self, name: str, text: str) -> None:
         archive_folder = self.root / ARCHIVE_FOLDER

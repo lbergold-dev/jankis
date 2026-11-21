@@ -125,7 +125,7 @@ def test_archived_note_disappears_from_the_list(vault: Vault) -> None:
     vault.create_note("java.md", "Java", "Java notes", [Relation("part_of", "coding")])
     vault.archive_note("java.md")
 
-    assert vault.note_names() == ["python.md"]
+    assert vault.note_names() == ["log.md", "python.md"]
     assert (vault.root / "_archive" / "java.md").exists()
 
 
