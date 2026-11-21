@@ -1,34 +1,121 @@
 """Server: exposes the vault to agents as MCP tools (thin layer over the other modules)."""
 
-from fastmcp import FastMCP
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
 
+from fastmcp import FastMCP
+from fastmcp.exceptions import ToolError
+from mcp.types import ToolAnnotations
+from pydantic import BaseModel, Field
+
+from agents_brain import agent_texts
 from agents_brain.auth import create_auth_provider
-from agents_brain.config import LOCALHOST, Settings, load_settings
+from agents_brain.config import LOCALHOST, ConfigError, Settings, load_settings
+from agents_brain.graph import build_map, build_toc
+from agents_brain.guards import CONSTITUTION_FILE, GuardError
+from agents_brain.markdown import Relation
+from agents_brain.vault import Vault, VaultError
 
 SERVER_NAME = "agents-brain"
 
-# Phase 1 (auth spike): a fixed test sentence. Asking a client "what do the agents-brain
-# instructions say?" shows whether that client passes server instructions to the model.
-# Replaced by the content of AGENTS.md in Phase 2.
-SPIKE_INSTRUCTIONS = (
-    "This is the agents-brain test server. "
-    "If the user asks about these instructions, answer with the code word: BLUE-HERON."
-)
+_READ_ONLY = ToolAnnotations(read_only_hint=True, idempotent_hint=True)
+_CHANGES_CONTENT = ToolAnnotations(read_only_hint=False, destructive_hint=False)
+_REMOVES_CONTENT = ToolAnnotations(read_only_hint=False, destructive_hint=True)
+
+
+class RelationInput(BaseModel):
+    """A typed link from the new note to another note."""
+
+    kind: str = Field(description="snake_case relation type, e.g. 'part_of'")
+    target: str = Field(description="note name without .md, e.g. 'coding'")
 
 
 def create_server(settings: Settings) -> FastMCP:
-    """Build the MCP server with its tools. Login is only active in server mode."""
+    """Build the MCP server. Login is only active in server mode."""
+    vault = Vault(settings.vault_path)
+    instructions = load_instructions(settings.vault_path)
     auth = create_auth_provider(settings.github) if settings.github else None
-    server = FastMCP(name=SERVER_NAME, instructions=SPIKE_INSTRUCTIONS, auth=auth)
-    _register_tools(server)
+
+    server = FastMCP(name=SERVER_NAME, instructions=instructions, auth=auth)
+    _register_read_tools(server, vault)
+    _register_write_tools(server, vault)
+    _register_prompts(server)
     return server
 
 
-def _register_tools(server: FastMCP) -> None:
-    @server.tool
-    def ping() -> str:
-        """Check that the agents-brain server is reachable. Returns 'pong'."""
-        return "pong"
+def load_instructions(vault_path: Path) -> str:
+    """AGENTS.md is sent to every agent as instructions. Without it, the server does not start."""
+    constitution = vault_path / CONSTITUTION_FILE
+    if not constitution.is_file():
+        raise ConfigError(f"{CONSTITUTION_FILE} is missing in the vault ({vault_path}).")
+    return constitution.read_text(encoding="utf-8")
+
+
+@contextmanager
+def _agent_friendly_errors() -> Iterator[None]:
+    """Turn our own errors into tool errors, so the agent sees a clear message, not a crash."""
+    try:
+        yield
+    except (GuardError, VaultError) as error:
+        raise ToolError(str(error)) from error
+
+
+def _register_read_tools(server: FastMCP, vault: Vault) -> None:
+    @server.tool(description=agent_texts.GET_GRAPH, annotations=_READ_ONLY)
+    def get_graph() -> str:
+        with _agent_friendly_errors():
+            return build_map(vault)
+
+    @server.tool(description=agent_texts.GET_TOC, annotations=_READ_ONLY)
+    def get_toc(note: str) -> str:
+        with _agent_friendly_errors():
+            return build_toc(vault, note)
+
+    @server.tool(description=agent_texts.READ_SECTION, annotations=_READ_ONLY)
+    def read_section(note: str, heading: str) -> str:
+        with _agent_friendly_errors():
+            section = vault.read_section(note, heading)
+        return f"hash: {section.hash}\n\n{section.body}"
+
+
+def _register_write_tools(server: FastMCP, vault: Vault) -> None:
+    @server.tool(description=agent_texts.WRITE_SECTION, annotations=_CHANGES_CONTENT)
+    def write_section(note: str, heading: str, content: str, expected_hash: str | None = None) -> str:
+        with _agent_friendly_errors():
+            section = vault.write_section(note, heading, content, expected_hash)
+        return f"Saved. hash: {section.hash}\n\n{section.body}"
+
+    @server.tool(description=agent_texts.CREATE_NOTE, annotations=_CHANGES_CONTENT)
+    def create_note(note: str, title: str, summary: str, relations: list[RelationInput]) -> str:
+        with _agent_friendly_errors():
+            vault.create_note(
+                note, title, summary, [Relation(kind=r.kind, target=r.target) for r in relations]
+            )
+        return f"Created {note}. Add content with write_section."
+
+    @server.tool(description=agent_texts.UPDATE_SUMMARY, annotations=_CHANGES_CONTENT)
+    def update_summary(note: str, summary: str) -> str:
+        with _agent_friendly_errors():
+            vault.update_summary(note, summary)
+        return f"Summary of {note} updated."
+
+    @server.tool(description=agent_texts.ARCHIVE, annotations=_REMOVES_CONTENT)
+    def archive(note: str, heading: str | None = None, expected_hash: str | None = None) -> str:
+        with _agent_friendly_errors():
+            if heading is None:
+                vault.archive_note(note)
+                return f"Archived the whole note {note}."
+            if expected_hash is None:
+                raise ToolError("Archiving a section needs the hash from read_section.")
+            vault.archive_section(note, heading, expected_hash)
+        return f"Archived section '{heading}' of {note}."
+
+
+def _register_prompts(server: FastMCP) -> None:
+    @server.prompt(name="brain-maintenance", description="Clean up and reorganize the brain.")
+    def brain_maintenance() -> str:
+        return agent_texts.BRAIN_MAINTENANCE
 
 
 def main() -> None:
