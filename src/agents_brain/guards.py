@@ -1,1 +1,152 @@
-"""Guards: keep every access inside the vault, protect read-only files, block sensitive data."""
+"""Guards: keep every access inside the vault, protect read-only files, block sensitive data.
+
+Every check raises `GuardError` with a message that is safe to show to the agent. Messages never
+repeat the blocked content, so a secret is not echoed back into a chat.
+"""
+
+import re
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+
+# --- File names and paths ---------------------------------------------------------------------
+
+CONSTITUTION_FILE = "AGENTS.md"
+CHANGE_LOG_FILE = "log.md"
+ARCHIVE_FOLDER = "_archive"
+
+# Files the agents may read but never change. AGENTS.md is delivered to every agent as
+# instructions, so a single poisoned line there would reach all of them. log.md is written by
+# the server only, so it stays a trustworthy record of what changed.
+READ_ONLY_FILES = frozenset({CONSTITUTION_FILE, CHANGE_LOG_FILE})
+
+# Flat vault: plain kebab-case file names, no folders. Example: "00-me.md", "clean-code.md".
+_FILE_NAME_PATTERN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\.md")
+
+
+class GuardError(Exception):
+    """Raised when a request would break a safety rule of the vault."""
+
+
+def resolve_vault_file(vault_root: Path, file_name: str) -> Path:
+    """Turn a file name from an agent into a safe absolute path inside the vault.
+
+    Only flat, kebab-case Markdown names (plus AGENTS.md) are accepted. This blocks path tricks
+    like "../.env", absolute paths, hidden files and the archive folder in one simple rule.
+    """
+    if not _is_allowed_file_name(file_name):
+        raise GuardError(
+            f"'{file_name}' is not a valid vault file name. "
+            "Use a flat kebab-case name like 'clean-code.md' (no folders)."
+        )
+
+    path = (vault_root / file_name).resolve()
+    # Second line of defence: a symlink inside the vault must not point outside of it.
+    if path.parent != vault_root.resolve():
+        raise GuardError(f"'{file_name}' points outside the vault.")
+    return path
+
+
+def ensure_writable(file_name: str) -> None:
+    """Reject changes to files that only the owner (or the server) may change."""
+    if file_name in READ_ONLY_FILES:
+        raise GuardError(f"'{file_name}' is read-only for agents.")
+
+
+def _is_allowed_file_name(file_name: str) -> bool:
+    return file_name == CONSTITUTION_FILE or bool(_FILE_NAME_PATTERN.fullmatch(file_name))
+
+
+# --- Sensitive data ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class SensitivePattern:
+    """A kind of secret we never store, with an optional extra check against false alarms."""
+
+    description: str
+    regex: re.Pattern[str]
+    is_real_match: Callable[[str], bool] = lambda _match: True
+
+
+def _passes_luhn_check(candidate: str) -> bool:
+    """Credit card numbers end with a checksum digit (Luhn). Random numbers usually fail it."""
+    digits = [int(char) for char in candidate if char.isdigit()]
+    if not 13 <= len(digits) <= 19:
+        return False
+    total = 0
+    for position, digit in enumerate(reversed(digits)):
+        if position % 2 == 1:
+            digit *= 2
+            if digit > 9:
+                digit -= 9
+        total += digit
+    return total % 10 == 0
+
+
+def _passes_iban_check(candidate: str) -> bool:
+    """IBANs carry a mod-97 checksum. Checking it avoids blocking ordinary codes."""
+    iban = candidate.replace(" ", "").upper()
+    rearranged = iban[4:] + iban[:4]
+    as_number = "".join(str(int(char, 36)) for char in rearranged)
+    return int(as_number) % 97 == 1
+
+
+SENSITIVE_PATTERNS: tuple[SensitivePattern, ...] = (
+    SensitivePattern(
+        "a private key",
+        re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+    ),
+    SensitivePattern(
+        "an API key or access token",
+        re.compile(
+            r"\b(?:"
+            r"sk-[A-Za-z0-9_-]{20,}"  # OpenAI / Anthropic style
+            r"|gh[pousr]_[A-Za-z0-9]{30,}"  # GitHub tokens
+            r"|github_pat_[A-Za-z0-9_]{20,}"  # GitHub fine-grained tokens
+            r"|AKIA[0-9A-Z]{16}"  # AWS access key
+            r"|AIza[0-9A-Za-z_-]{35}"  # Google API key
+            r"|xox[abprs]-[A-Za-z0-9-]{10,}"  # Slack tokens
+            r"|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"  # JWT
+            r")"
+        ),
+    ),
+    SensitivePattern(
+        "a password or PIN",
+        re.compile(r"(?i)\b(?:password|passwort|passwd|pwd|kennwort|pin)\s*[:=]\s*\S+"),
+    ),
+    SensitivePattern(
+        "a secret value",
+        # Requires a long value, so notes like "context token: 1M" are not blocked.
+        re.compile(r"(?i)\b(?:api[_ -]?key|secret|token)\s*[:=]\s*[A-Za-z0-9_\-+/=.]{16,}"),
+    ),
+    SensitivePattern(
+        "an IBAN",
+        re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b"),
+        _passes_iban_check,
+    ),
+    SensitivePattern(
+        "a payment card number",
+        re.compile(r"\b(?:\d[ -]?){12,18}\d\b"),
+        _passes_luhn_check,
+    ),
+)
+
+
+def find_sensitive_data(text: str) -> list[str]:
+    """Return a description for every kind of sensitive data found in the text."""
+    found = []
+    for pattern in SENSITIVE_PATTERNS:
+        if any(pattern.is_real_match(match.group()) for match in pattern.regex.finditer(text)):
+            found.append(pattern.description)
+    return found
+
+
+def ensure_no_sensitive_data(text: str) -> None:
+    """Reject text that looks like it contains secrets, bank or card data."""
+    found = find_sensitive_data(text)
+    if found:
+        raise GuardError(
+            "Not saved: the text seems to contain " + ", ".join(found) + ". "
+            "Sensitive data (passwords, keys, bank and card data) is never stored in the brain."
+        )
