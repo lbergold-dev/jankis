@@ -1,0 +1,11 @@
+# Local planning notes
+*.local.md
+
+# Secrets
+.env
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
