@@ -10,7 +10,7 @@ from typing import Any
 from fastmcp.server.auth.auth import AccessToken
 from fastmcp.server.auth.providers.github import GitHubProvider
 
-from agents_brain.config import GitHubAuthSettings
+from jankis.config import GitHubAuthSettings
 
 # We only need to know who the user is, so we ask GitHub for read-only profile access.
 # (FastMCP's default "user" scope would also allow changing the profile.)

@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from agents_brain.markdown import (
+from jankis.markdown import (
     Relation,
     add_missing_dates,
     contains_section_heading,

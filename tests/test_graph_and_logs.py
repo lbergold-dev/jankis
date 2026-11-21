@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from agents_brain.graph import build_map, build_toc
-from agents_brain.markdown import Relation
-from agents_brain.vault import Vault
+from jankis.graph import build_map, build_toc
+from jankis.markdown import Relation
+from jankis.vault import Vault
 
 TODAY = date(2026, 11, 21)
 

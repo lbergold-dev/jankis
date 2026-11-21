@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from agents_brain.config import ConfigError, Mode, load_settings
+from jankis.config import ConfigError, Mode, load_settings
 
 SERVER_VALUES = {
-    "PUBLIC_URL": "https://brain.example.ts.net",
+    "PUBLIC_URL": "https://jankis.example.ts.net",
     "GITHUB_CLIENT_ID": "id",
     "GITHUB_CLIENT_SECRET": "secret",
     "OWNER_GITHUB_ID": "1000",

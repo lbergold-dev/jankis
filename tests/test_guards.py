@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from agents_brain.guards import (
+from jankis.guards import (
     GuardError,
     ensure_no_sensitive_data,
     ensure_writable,

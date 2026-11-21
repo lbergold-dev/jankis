@@ -60,7 +60,7 @@ ARCHIVE = (
     "outdated preferences and things the user no longer uses."
 )
 
-BRAIN_MAINTENANCE = """Do a maintenance pass over the user's knowledge base (agents-brain).
+MAINTENANCE = """Do a maintenance pass over Jankis, the user's knowledge base.
 
 1. Call get_graph. Fix every '⚠ missing' link (create the note or correct the relation).
 2. Look for duplicates and contradictions between notes. Merge or correct them; the newer \
@@ -70,7 +70,7 @@ and connect them with relations.
 4. Archive what is finished or outdated: missions past their end, preferences the user dropped. \
 Check log.md for entries marked as stale by the nightly maintenance.
 5. Keep every summary accurate.
-6. Write what you learned about organizing this brain to brain-conventions.md.
+6. Write what you learned about organizing the knowledge base to conventions.md.
 
 Follow the storage rules of write_section. Finally, give the user a short report of what you \
 changed and ask before archiving anything large."""

@@ -13,9 +13,9 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from agents_brain.access_log import ACCESS_LOG_FILE, AccessLog
-from agents_brain.change_log import ChangeLog
-from agents_brain.guards import (
+from jankis.access_log import ACCESS_LOG_FILE, AccessLog
+from jankis.change_log import ChangeLog
+from jankis.guards import (
     ARCHIVE_FOLDER,
     CHANGE_LOG_FILE,
     GuardError,
@@ -24,7 +24,7 @@ from agents_brain.guards import (
     note_file_name,
     resolve_vault_file,
 )
-from agents_brain.markdown import (
+from jankis.markdown import (
     GRAPH_CONNECTIONS,
     Note,
     Relation,

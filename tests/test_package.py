@@ -1,7 +1,7 @@
 """Smoke test: the package is installed and importable."""
 
-import agents_brain
+import jankis
 
 
 def test_package_is_importable() -> None:
-    assert agents_brain.__doc__
+    assert jankis.__doc__

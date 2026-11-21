@@ -9,8 +9,8 @@ from fastmcp import Client, FastMCP
 from fastmcp.exceptions import ToolError
 from starlette.testclient import TestClient
 
-from agents_brain.config import ConfigError, GitHubAuthSettings, Mode, Settings
-from agents_brain.server import create_server
+from jankis.config import ConfigError, GitHubAuthSettings, Mode, Settings
+from jankis.server import create_server
 
 TOOL_NAMES = {
     "get_graph",
@@ -25,7 +25,7 @@ TOOL_NAMES = {
 
 @pytest.fixture
 def vault_path(tmp_path: Path) -> Path:
-    (tmp_path / "AGENTS.md").write_text("# Rules\nBe careful with the user's brain.\n")
+    (tmp_path / "AGENTS.md").write_text("# Rules\nBe careful with the user's knowledge base.\n")
     return tmp_path
 
 
@@ -63,7 +63,7 @@ def test_server_offers_exactly_the_seven_tools(server: FastMCP) -> None:
 
 
 def test_agents_md_is_sent_as_instructions(server: FastMCP) -> None:
-    assert "Be careful with the user's brain." in (server.instructions or "")
+    assert "Be careful with the user's knowledge base." in (server.instructions or "")
 
 
 def test_server_does_not_start_without_agents_md(tmp_path: Path) -> None:
@@ -151,7 +151,7 @@ def test_outdated_hash_is_rejected(server: FastMCP) -> None:
 
 # --- Server mode over HTTP: no entry without a valid login --------------------------------------
 
-PUBLIC_URL = "https://brain.example.ts.net"
+PUBLIC_URL = "https://jankis.example.ts.net"
 
 
 @pytest.fixture

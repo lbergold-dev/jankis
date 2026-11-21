@@ -8,7 +8,7 @@ from fastmcp.server.auth.providers.github import GitHubProvider
 from fastmcp.server.auth.redirect_validation import validate_redirect_uri
 from key_value.aio.stores.memory import MemoryStore
 
-from agents_brain.auth import ALLOWED_CLIENT_REDIRECT_URIS, GITHUB_SCOPES, OwnerOnlyGitHubProvider
+from jankis.auth import ALLOWED_CLIENT_REDIRECT_URIS, GITHUB_SCOPES, OwnerOnlyGitHubProvider
 
 OWNER_ID = "1000"
 STRANGER_ID = "2000"
@@ -19,7 +19,7 @@ def make_provider() -> OwnerOnlyGitHubProvider:
         owner_github_id=OWNER_ID,
         client_id="test-client-id",
         client_secret="test-client-secret",
-        base_url="https://brain.example.ts.net",
+        base_url="https://jankis.example.ts.net",
         jwt_signing_key="test-signing-key",
         required_scopes=GITHUB_SCOPES,
         client_storage=MemoryStore(),  # keep tests in memory, nothing on disk

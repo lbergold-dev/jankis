@@ -9,15 +9,15 @@ from fastmcp.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 
-from agents_brain import agent_texts
-from agents_brain.auth import create_auth_provider
-from agents_brain.config import LOCALHOST, ConfigError, Settings, load_settings
-from agents_brain.graph import build_map, build_toc
-from agents_brain.guards import CONSTITUTION_FILE, GuardError
-from agents_brain.markdown import Relation
-from agents_brain.vault import Vault, VaultError
+from jankis import agent_texts
+from jankis.auth import create_auth_provider
+from jankis.config import LOCALHOST, ConfigError, Settings, load_settings
+from jankis.graph import build_map, build_toc
+from jankis.guards import CONSTITUTION_FILE, GuardError
+from jankis.markdown import Relation
+from jankis.vault import Vault, VaultError
 
-SERVER_NAME = "agents-brain"
+SERVER_NAME = "jankis"
 
 _READ_ONLY = ToolAnnotations(read_only_hint=True, idempotent_hint=True)
 _CHANGES_CONTENT = ToolAnnotations(read_only_hint=False, destructive_hint=False)
@@ -113,9 +113,9 @@ def _register_write_tools(server: FastMCP, vault: Vault) -> None:
 
 
 def _register_prompts(server: FastMCP) -> None:
-    @server.prompt(name="brain-maintenance", description="Clean up and reorganize the brain.")
-    def brain_maintenance() -> str:
-        return agent_texts.BRAIN_MAINTENANCE
+    @server.prompt(name="maintenance", description="Clean up and reorganize the knowledge base.")
+    def maintenance() -> str:
+        return agent_texts.MAINTENANCE
 
 
 def main() -> None:

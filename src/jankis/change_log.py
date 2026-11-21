@@ -12,9 +12,9 @@ import os
 from datetime import date
 from pathlib import Path
 
-from agents_brain.markdown import Note, Section, parse_note, render_note
+from jankis.markdown import Note, Section, parse_note, render_note
 
-CHANGE_LOG_SUMMARY = "Automatic history of all changes to the brain, grouped by day (newest first)"
+CHANGE_LOG_SUMMARY = "Automatic history of all changes to the knowledge base, grouped by day (newest first)"
 
 
 class ChangeLog:

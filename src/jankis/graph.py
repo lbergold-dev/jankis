@@ -6,9 +6,9 @@ look without opening anything. The table of contents is the second step: what is
 
 from dataclasses import dataclass
 
-from agents_brain.guards import CONSTITUTION_FILE, note_file_name
-from agents_brain.markdown import GRAPH_CONNECTIONS, Relation, first_line
-from agents_brain.vault import Vault
+from jankis.guards import CONSTITUTION_FILE, note_file_name
+from jankis.markdown import GRAPH_CONNECTIONS, Relation, first_line
+from jankis.vault import Vault
 
 ARCHIVED_MARK = "⚠ archived"  # the linked note was archived on purpose
 MISSING_MARK = "⚠ missing"  # the linked note never existed (or was deleted by hand)

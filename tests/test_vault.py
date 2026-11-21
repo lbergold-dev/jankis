@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from agents_brain.guards import GuardError
-from agents_brain.markdown import Relation
-from agents_brain.vault import Vault, VaultError
+from jankis.guards import GuardError
+from jankis.markdown import Relation
+from jankis.vault import Vault, VaultError
 
 TODAY = date(2026, 11, 21)
 

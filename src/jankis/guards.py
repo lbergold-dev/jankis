@@ -159,5 +159,5 @@ def ensure_no_sensitive_data(text: str) -> None:
     if found:
         raise GuardError(
             "Not saved: the text seems to contain " + ", ".join(found) + ". "
-            "Sensitive data (passwords, keys, bank and card data) is never stored in the brain."
+            "Sensitive data (passwords, keys, bank and card data) is never stored in the knowledge base."
         )
