@@ -1,1 +1,84 @@
 """Configuration: loads settings from .env and decides between server and local mode."""
+
+import os
+from dataclasses import dataclass
+from enum import StrEnum
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+LOCALHOST = "127.0.0.1"
+
+
+class ConfigError(Exception):
+    """Raised when a required setting is missing or invalid."""
+
+
+class Mode(StrEnum):
+    """How the server is exposed."""
+
+    LOCAL = "local"  # only reachable on this machine, no login
+    SERVER = "server"  # public via Tailscale Funnel, GitHub login required
+
+
+@dataclass(frozen=True)
+class GitHubAuthSettings:
+    """Everything needed for the GitHub login in server mode."""
+
+    public_url: str
+    client_id: str
+    client_secret: str
+    owner_github_id: str
+    jwt_signing_key: str
+
+
+@dataclass(frozen=True)
+class Settings:
+    """All settings of the app. `github` is only set in server mode."""
+
+    mode: Mode
+    port: int
+    github: GitHubAuthSettings | None
+
+
+def load_settings(env_file: Path | None = None) -> Settings:
+    """Read settings from the environment (and the .env file, if present)."""
+    load_dotenv(env_file)
+
+    mode = _read_mode()
+    port = _read_port()
+    github = _read_github_settings() if mode is Mode.SERVER else None
+
+    return Settings(mode=mode, port=port, github=github)
+
+
+def _read_mode() -> Mode:
+    value = os.getenv("MODE", Mode.LOCAL.value)
+    try:
+        return Mode(value)
+    except ValueError:
+        raise ConfigError(f"MODE must be 'local' or 'server', got '{value}'") from None
+
+
+def _read_port() -> int:
+    value = os.getenv("PORT", "8000")
+    if not value.isdigit():
+        raise ConfigError(f"PORT must be a number, got '{value}'")
+    return int(value)
+
+
+def _read_github_settings() -> GitHubAuthSettings:
+    return GitHubAuthSettings(
+        public_url=_require("PUBLIC_URL"),
+        client_id=_require("GITHUB_CLIENT_ID"),
+        client_secret=_require("GITHUB_CLIENT_SECRET"),
+        owner_github_id=_require("OWNER_GITHUB_ID"),
+        jwt_signing_key=_require("JWT_SIGNING_KEY"),
+    )
+
+
+def _require(name: str) -> str:
+    value = os.getenv(name, "").strip()
+    if not value:
+        raise ConfigError(f"{name} is required in server mode (set it in .env)")
+    return value
