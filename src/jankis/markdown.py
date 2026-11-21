@@ -137,7 +137,10 @@ def render_note(note: Note) -> str:
 
     if not note.frontmatter:
         return body
-    yaml_text = yaml.safe_dump(note.frontmatter, sort_keys=False, allow_unicode=True)
+    # No line width limit: PyYAML would otherwise wrap long summaries after 80 characters.
+    yaml_text = yaml.safe_dump(
+        note.frontmatter, sort_keys=False, allow_unicode=True, width=float("inf")
+    )
     return f"---\n{yaml_text}---\n{body}"
 
 

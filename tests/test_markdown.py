@@ -70,6 +70,12 @@ def test_render_gives_back_the_same_note() -> None:
     assert render_note(parse_note(EXAMPLE)) == EXAMPLE
 
 
+def test_long_summary_stays_on_one_line() -> None:
+    summary = "A long summary that is clearly longer than eighty characters, so it would be wrapped"
+    note = parse_note(f"---\nsummary: {summary}\n---\n# T\n")
+    assert f"summary: {summary}\n" in render_note(note)
+
+
 def test_dates_stay_plain_text_even_without_quotes() -> None:
     note = parse_note("---\ncreated: 2026-11-21\n---\n# T\n")
     assert note.frontmatter["created"] == "2026-11-21"
