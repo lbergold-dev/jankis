@@ -1,0 +1,179 @@
+"""Markdown: split a vault note into its parts and put it back together. Pure text, no files.
+
+A note looks like this:
+
+    ---
+    summary: Python preferences and tooling
+    created: 2026-11-21
+    updated: 2026-11-24
+    ---
+    # Python
+
+    ## Graph connections
+    - part_of:: [[coding]]
+
+    ## Tooling
+    - Uses uv for projects [added: 2026-11-21]
+
+Everything before the first `##` heading is the "preamble" (usually the `# Title`).
+Each `##` heading starts a section; `###` headings belong to the section above them.
+"""
+
+import hashlib
+import re
+from dataclasses import dataclass, field
+from datetime import date
+
+import yaml
+
+GRAPH_CONNECTIONS = "Graph connections"
+
+_FRONTMATTER_PATTERN = re.compile(r"\A---\n(.*?)\n---\n?", re.DOTALL)
+_SECTION_HEADING_PATTERN = re.compile(r"^## (.+?)\s*$")
+_RELATION_PATTERN = re.compile(r"^\s*-\s*([a-z][a-z0-9_]*)::\s*\[\[([^\]]+)\]\]\s*$")
+_FACT_LINE_PATTERN = re.compile(r"^\s*- ")
+_ADDED_TAG = "[added:"
+_FIRST_LINE_MAX_LENGTH = 80
+_HASH_LENGTH = 12
+
+
+@dataclass
+class Section:
+    """One `##` section: its heading and the text below it (without the heading line)."""
+
+    heading: str
+    body: str
+
+
+@dataclass(frozen=True)
+class Relation:
+    """A typed link, written as `- part_of:: [[coding]]` (subject = the note it is in)."""
+
+    kind: str
+    target: str
+
+
+@dataclass
+class Note:
+    """A parsed vault note."""
+
+    frontmatter: dict[str, str] = field(default_factory=dict)
+    preamble: str = ""
+    sections: list[Section] = field(default_factory=list)
+
+    def find_section(self, heading: str) -> Section | None:
+        return next((section for section in self.sections if section.heading == heading), None)
+
+    @property
+    def relations(self) -> list[Relation]:
+        graph_section = self.find_section(GRAPH_CONNECTIONS)
+        return parse_relations(graph_section.body) if graph_section else []
+
+
+# --- Parsing ----------------------------------------------------------------------------------
+
+
+def parse_note(text: str) -> Note:
+    """Split note text into frontmatter, preamble and `##` sections."""
+    frontmatter, rest = _split_frontmatter(text)
+
+    # Each block is (heading, lines). The first block has no heading: it is the preamble.
+    blocks: list[tuple[str | None, list[str]]] = [(None, [])]
+    inside_code_block = False
+    for line in rest.splitlines():
+        if line.startswith("```"):
+            inside_code_block = not inside_code_block
+        heading = None if inside_code_block else _SECTION_HEADING_PATTERN.match(line)
+        if heading:
+            blocks.append((heading.group(1), []))
+        else:
+            blocks[-1][1].append(line)
+
+    preamble = _clean_block("\n".join(blocks[0][1]))
+    sections = [
+        Section(heading=heading, body=_clean_block("\n".join(lines)))
+        for heading, lines in blocks[1:]
+        if heading is not None
+    ]
+    return Note(frontmatter=frontmatter, preamble=preamble, sections=sections)
+
+
+def parse_relations(text: str) -> list[Relation]:
+    """Read all `- kind:: [[target]]` lines from a block of text."""
+    relations = []
+    for line in text.splitlines():
+        match = _RELATION_PATTERN.match(line)
+        if match:
+            relations.append(Relation(kind=match.group(1), target=match.group(2).strip()))
+    return relations
+
+
+def _split_frontmatter(text: str) -> tuple[dict[str, str], str]:
+    match = _FRONTMATTER_PATTERN.match(text)
+    if not match:
+        return {}, text
+    loaded = yaml.safe_load(match.group(1)) or {}
+    # YAML turns "2026-11-21" into a date object; we keep every value as plain text.
+    frontmatter = {str(key): str(value) for key, value in loaded.items()}
+    return frontmatter, text[match.end():]
+
+
+def _clean_block(text: str) -> str:
+    return text.strip("\n")
+
+
+# --- Rendering --------------------------------------------------------------------------------
+
+
+def render_note(note: Note) -> str:
+    """Put a note back together as Markdown text."""
+    blocks = [note.preamble] if note.preamble else []
+    for section in note.sections:
+        block = f"## {section.heading}"
+        if section.body:
+            block += f"\n{section.body}"
+        blocks.append(block)
+    body = "\n\n".join(blocks) + "\n"
+
+    if not note.frontmatter:
+        return body
+    yaml_text = yaml.safe_dump(note.frontmatter, sort_keys=False, allow_unicode=True)
+    return f"---\n{yaml_text}---\n{body}"
+
+
+# --- Small helpers used by the vault ----------------------------------------------------------
+
+
+def section_hash(body: str) -> str:
+    """Short fingerprint of a section's text. Changes whenever the text changes."""
+    return hashlib.sha256(body.encode("utf-8")).hexdigest()[:_HASH_LENGTH]
+
+
+def first_line(body: str) -> str:
+    """The first non-empty line of a section, shortened. Used in the table of contents."""
+    for line in body.splitlines():
+        stripped = line.strip()
+        if stripped:
+            if len(stripped) <= _FIRST_LINE_MAX_LENGTH:
+                return stripped
+            return stripped[: _FIRST_LINE_MAX_LENGTH - 1] + "…"
+    return ""
+
+
+def add_missing_dates(body: str, today: date) -> str:
+    """Append `[added: today]` to every fact line that has no date yet.
+
+    Relation lines (`- kind:: [[target]]`) are links, not facts, so they get no date.
+    """
+    dated_lines = []
+    for line in body.splitlines():
+        is_fact = _FACT_LINE_PATTERN.match(line) and not _RELATION_PATTERN.match(line)
+        if is_fact and _ADDED_TAG not in line:
+            line = f"{line.rstrip()} [added: {today.isoformat()}]"
+        dated_lines.append(line)
+    return "\n".join(dated_lines)
+
+
+def contains_section_heading(text: str) -> bool:
+    """True if the text would start a new `##` section when inserted into a note."""
+    return any(_SECTION_HEADING_PATTERN.match(line) for line in text.splitlines())

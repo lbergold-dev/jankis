@@ -1,1 +1,228 @@
-"""Vault: read, write, create and archive Markdown files and their sections."""
+"""Vault: read, write, create and archive Markdown notes and their sections.
+
+Every change goes through the guards first (valid file name, not read-only, no sensitive data).
+Writes are protected by a lock and by the section hash: an agent can only overwrite a section
+it has seen in its current state, so two agents never silently overwrite each other.
+"""
+
+import os
+import re
+import threading
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+
+from agents_brain.guards import (
+    ARCHIVE_FOLDER,
+    GuardError,
+    ensure_no_sensitive_data,
+    ensure_writable,
+    resolve_vault_file,
+)
+from agents_brain.markdown import (
+    GRAPH_CONNECTIONS,
+    Note,
+    Relation,
+    Section,
+    add_missing_dates,
+    contains_section_heading,
+    parse_note,
+    render_note,
+    section_hash,
+)
+
+_RELATION_KIND_PATTERN = re.compile(r"[a-z][a-z0-9_]*")
+
+
+class VaultError(Exception):
+    """Raised when a vault operation cannot be done (missing note, outdated hash, ...)."""
+
+
+@dataclass(frozen=True)
+class SectionContent:
+    """A section as an agent sees it: its text and the hash needed to change it later."""
+
+    heading: str
+    body: str
+    hash: str
+
+
+class Vault:
+    """All file access to the vault folder."""
+
+    def __init__(self, root: Path, today: Callable[[], date] = date.today) -> None:
+        self.root = root.resolve()
+        self._today = today
+        self._write_lock = threading.Lock()
+
+    # --- Reading ------------------------------------------------------------------------------
+
+    def note_names(self) -> list[str]:
+        """All active notes (the archive is not included), sorted by name."""
+        return sorted(path.name for path in self.root.glob("*.md") if path.is_file())
+
+    def read_note(self, name: str) -> Note:
+        path = resolve_vault_file(self.root, name)
+        if not path.is_file():
+            raise VaultError(f"Note '{name}' does not exist. Check get_graph for existing notes.")
+        return parse_note(path.read_text(encoding="utf-8"))
+
+    def read_section(self, name: str, heading: str) -> SectionContent:
+        section = self.read_note(name).find_section(heading)
+        if section is None:
+            raise VaultError(f"Note '{name}' has no section '## {heading}'. Check get_toc.")
+        return SectionContent(heading=heading, body=section.body, hash=section_hash(section.body))
+
+    # --- Writing ------------------------------------------------------------------------------
+
+    def write_section(
+        self, name: str, heading: str, body: str, expected_hash: str | None
+    ) -> SectionContent:
+        """Replace a section, or add it if it does not exist yet.
+
+        To replace an existing section, `expected_hash` must be the hash from the last read.
+        If someone changed the section in between, the write is rejected.
+        """
+        ensure_writable(name)
+        _check_heading(heading)
+        _check_body(body)
+        ensure_no_sensitive_data(f"{heading}\n{body}")
+
+        with self._write_lock:
+            note = self.read_note(name)
+            section = note.find_section(heading)
+            if section is None:
+                if expected_hash is not None:
+                    raise VaultError(f"Section '## {heading}' no longer exists. Read the note again.")
+                section = Section(heading=heading, body="")
+                note.sections.append(section)
+            elif expected_hash != section_hash(section.body):
+                raise VaultError(
+                    f"Section '## {heading}' was changed since you read it. "
+                    "Read it again and apply your change to the current text."
+                )
+
+            today = self._today()
+            section.body = add_missing_dates(body.strip("\n"), today)
+            note.frontmatter["updated"] = today.isoformat()
+            self._save(name, note)
+        return SectionContent(heading=heading, body=section.body, hash=section_hash(section.body))
+
+    def create_note(self, name: str, title: str, summary: str, relations: list[Relation]) -> None:
+        """Create a new note. Every note needs a summary and at least one relation (no orphans)."""
+        ensure_writable(name)
+        path = resolve_vault_file(self.root, name)
+        _check_one_line("title", title)
+        _check_one_line("summary", summary)
+        if not relations:
+            raise VaultError("A new note needs at least one relation, so it is not an orphan.")
+        for relation in relations:
+            _check_relation(relation)
+        ensure_no_sensitive_data(f"{title}\n{summary}")
+
+        today = self._today().isoformat()
+        relation_lines = "\n".join(f"- {r.kind}:: [[{r.target}]]" for r in relations)
+        note = Note(
+            frontmatter={"summary": summary, "created": today, "updated": today},
+            preamble=f"# {title}",
+            sections=[Section(heading=GRAPH_CONNECTIONS, body=relation_lines)],
+        )
+        with self._write_lock:
+            if path.exists():
+                raise VaultError(f"Note '{name}' already exists. Update it instead of creating it.")
+            self._save(name, note)
+
+    def update_summary(self, name: str, summary: str) -> None:
+        """Change the one-sentence summary of a note (shown in the map)."""
+        ensure_writable(name)
+        _check_one_line("summary", summary)
+        ensure_no_sensitive_data(summary)
+        with self._write_lock:
+            note = self.read_note(name)
+            note.frontmatter["summary"] = summary
+            self._touch(note)
+            self._save(name, note)
+
+    # --- Archiving ----------------------------------------------------------------------------
+
+    def archive_note(self, name: str) -> None:
+        """Move a whole note into the archive. It disappears from the map but stays in Git."""
+        ensure_writable(name)
+        with self._write_lock:
+            path = resolve_vault_file(self.root, name)
+            if not path.is_file():
+                raise VaultError(f"Note '{name}' does not exist.")
+            marker = f"<!-- archived note, {self._today().isoformat()} -->"
+            self._append_to_archive(name, f"{marker}\n{path.read_text(encoding='utf-8')}")
+            path.unlink()
+
+    def archive_section(self, name: str, heading: str, expected_hash: str) -> None:
+        """Move one section into the archive. Needs the hash, like any other change."""
+        ensure_writable(name)
+        if heading == GRAPH_CONNECTIONS:
+            raise VaultError("The graph connections cannot be archived; edit them instead.")
+        with self._write_lock:
+            note = self.read_note(name)
+            section = note.find_section(heading)
+            if section is None:
+                raise VaultError(f"Note '{name}' has no section '## {heading}'.")
+            if expected_hash != section_hash(section.body):
+                raise VaultError(f"Section '## {heading}' was changed since you read it.")
+            archived = f"## {heading} (archived {self._today().isoformat()})\n{section.body}"
+            self._append_to_archive(name, archived)
+            note.sections.remove(section)
+            self._touch(note)
+            self._save(name, note)
+
+    # --- Internals ----------------------------------------------------------------------------
+
+    def _touch(self, note: Note) -> None:
+        note.frontmatter["updated"] = self._today().isoformat()
+
+    def _save(self, name: str, note: Note) -> None:
+        _write_atomically(resolve_vault_file(self.root, name), render_note(note))
+
+    def _append_to_archive(self, name: str, text: str) -> None:
+        archive_folder = self.root / ARCHIVE_FOLDER
+        archive_folder.mkdir(exist_ok=True)
+        archive_file = archive_folder / name
+        existing = archive_file.read_text(encoding="utf-8") if archive_file.exists() else ""
+        separator = "\n\n" if existing else ""
+        _write_atomically(archive_file, f"{existing.rstrip()}{separator}{text.strip()}\n")
+
+
+# --- Validation helpers -----------------------------------------------------------------------
+
+
+def _check_heading(heading: str) -> None:
+    _check_one_line("heading", heading)
+    if heading.startswith("#"):
+        raise GuardError("Give the heading text without '#', e.g. 'Tooling'.")
+
+
+def _check_body(body: str) -> None:
+    if contains_section_heading(body):
+        raise GuardError(
+            "The text contains a '## ' heading. Write one section at a time "
+            "(use '###' for sub-headings inside a section)."
+        )
+
+
+def _check_one_line(field_name: str, value: str) -> None:
+    if not value.strip() or "\n" in value:
+        raise GuardError(f"The {field_name} must be a single, non-empty line.")
+
+
+def _check_relation(relation: Relation) -> None:
+    if not _RELATION_KIND_PATTERN.fullmatch(relation.kind):
+        raise GuardError(f"Relation type '{relation.kind}' must be snake_case, e.g. 'part_of'.")
+    if not relation.target.strip() or "]" in relation.target or "\n" in relation.target:
+        raise GuardError(f"Relation target '{relation.target}' is not a valid link target.")
+
+
+def _write_atomically(path: Path, text: str) -> None:
+    """Write to a temporary file first, then swap it in. A crash never leaves half a file."""
+    temporary = path.with_name(f".{path.name}.tmp")
+    temporary.write_text(text, encoding="utf-8")
+    os.replace(temporary, path)

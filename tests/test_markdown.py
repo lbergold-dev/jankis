@@ -1,0 +1,101 @@
+"""Notes are split into frontmatter, preamble and sections, and put back together unchanged."""
+
+from datetime import date
+
+from agents_brain.markdown import (
+    Relation,
+    add_missing_dates,
+    contains_section_heading,
+    first_line,
+    parse_note,
+    render_note,
+    section_hash,
+)
+
+EXAMPLE = """---
+summary: Python preferences and tooling
+created: '2026-11-21'
+updated: '2026-11-24'
+---
+# Python
+
+## Graph connections
+- part_of:: [[coding]]
+- prefers_over:: [[java]]
+
+## Tooling
+- Uses uv for projects [added: 2026-11-21]
+
+### Details
+- Pins Python 3.12 [added: 2026-11-21]
+
+## Style
+```python
+## not a heading inside code
+```
+"""
+
+
+def test_parses_frontmatter_preamble_and_sections() -> None:
+    note = parse_note(EXAMPLE)
+    assert note.frontmatter == {
+        "summary": "Python preferences and tooling",
+        "created": "2026-11-21",
+        "updated": "2026-11-24",
+    }
+    assert note.preamble == "# Python"
+    assert [section.heading for section in note.sections] == ["Graph connections", "Tooling", "Style"]
+
+
+def test_sub_headings_belong_to_their_section() -> None:
+    tooling = parse_note(EXAMPLE).find_section("Tooling")
+    assert tooling is not None
+    assert "### Details" in tooling.body
+
+
+def test_headings_inside_code_blocks_are_ignored() -> None:
+    style = parse_note(EXAMPLE).find_section("Style")
+    assert style is not None
+    assert "## not a heading inside code" in style.body
+
+
+def test_relations_are_read_from_graph_connections() -> None:
+    assert parse_note(EXAMPLE).relations == [
+        Relation(kind="part_of", target="coding"),
+        Relation(kind="prefers_over", target="java"),
+    ]
+
+
+def test_render_gives_back_the_same_note() -> None:
+    assert render_note(parse_note(EXAMPLE)) == EXAMPLE
+
+
+def test_dates_stay_plain_text_even_without_quotes() -> None:
+    note = parse_note("---\ncreated: 2026-11-21\n---\n# T\n")
+    assert note.frontmatter["created"] == "2026-11-21"
+
+
+def test_hash_changes_when_text_changes() -> None:
+    assert section_hash("a") == section_hash("a")
+    assert section_hash("a") != section_hash("b")
+
+
+def test_missing_dates_are_added_only_to_new_facts() -> None:
+    body = "- new fact\n- old fact [added: 2026-01-01]\n- part_of:: [[coding]]\nplain text"
+    assert add_missing_dates(body, date(2026, 11, 21)) == (
+        "- new fact [added: 2026-11-21]\n"
+        "- old fact [added: 2026-01-01]\n"
+        "- part_of:: [[coding]]\n"
+        "plain text"
+    )
+
+
+def test_first_line_is_shortened() -> None:
+    assert first_line("\n\n- short") == "- short"
+    long_line = "x" * 200
+    assert len(first_line(long_line)) == 80
+
+
+def test_detects_section_headings_in_new_text() -> None:
+    assert contains_section_heading("text\n## New section")
+    assert not contains_section_heading("text\n### Sub heading")
