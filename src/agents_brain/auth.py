@@ -16,6 +16,14 @@ from agents_brain.config import GitHubAuthSettings
 # (FastMCP's default "user" scope would also allow changing the profile.)
 GITHUB_SCOPES = ["read:user"]
 
+# Only these AI clients may start a login. A login result is only ever sent to one of these
+# addresses, so no other program can obtain a token for this server, even with a trick link.
+# Both clients identify themselves with a published identity (CIMD); FastMCP checks it.
+ALLOWED_CLIENT_REDIRECT_URIS = [
+    "https://claude.ai/api/mcp/auth_callback",  # Claude (web, desktop, mobile, Claude Code)
+    "https://antigravity.google/oauth-callback",  # Google Antigravity
+]
+
 
 class OwnerOnlyGitHubProvider(GitHubProvider):
     """GitHub login that rejects every account except the owner's.
@@ -50,4 +58,5 @@ def create_auth_provider(settings: GitHubAuthSettings) -> OwnerOnlyGitHubProvide
         base_url=settings.public_url,
         jwt_signing_key=settings.jwt_signing_key,
         required_scopes=GITHUB_SCOPES,
+        allowed_client_redirect_uris=ALLOWED_CLIENT_REDIRECT_URIS,
     )

@@ -5,9 +5,10 @@ import asyncio
 import pytest
 from fastmcp.server.auth.auth import AccessToken
 from fastmcp.server.auth.providers.github import GitHubProvider
+from fastmcp.server.auth.redirect_validation import validate_redirect_uri
 from key_value.aio.stores.memory import MemoryStore
 
-from agents_brain.auth import GITHUB_SCOPES, OwnerOnlyGitHubProvider
+from agents_brain.auth import ALLOWED_CLIENT_REDIRECT_URIS, GITHUB_SCOPES, OwnerOnlyGitHubProvider
 
 OWNER_ID = "1000"
 STRANGER_ID = "2000"
@@ -61,3 +62,23 @@ def test_invalid_token_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_only_read_access_to_github_profile_is_requested() -> None:
     assert GITHUB_SCOPES == ["read:user"]
+
+
+@pytest.mark.parametrize(
+    "redirect_uri",
+    ["https://claude.ai/api/mcp/auth_callback", "https://antigravity.google/oauth-callback"],
+)
+def test_known_ai_clients_may_log_in(redirect_uri: str) -> None:
+    assert validate_redirect_uri(redirect_uri, ALLOWED_CLIENT_REDIRECT_URIS)
+
+
+@pytest.mark.parametrize(
+    "redirect_uri",
+    [
+        "https://evil.example.com/callback",
+        "http://localhost:3000/callback",
+        "https://claude.ai.evil.example.com/api/mcp/auth_callback",
+    ],
+)
+def test_other_clients_may_not_log_in(redirect_uri: str) -> None:
+    assert not validate_redirect_uri(redirect_uri, ALLOWED_CLIENT_REDIRECT_URIS)
