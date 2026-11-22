@@ -4,6 +4,7 @@ import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Annotated
 
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
@@ -14,7 +15,7 @@ from jankis import agent_texts
 from jankis.auth import create_auth_provider
 from jankis.config import LOCALHOST, ConfigError, Settings, load_settings
 from jankis.graph import build_map, build_toc
-from jankis.guards import CONSTITUTION_FILE, GuardError
+from jankis.guards import CONSTITUTION_FILE, GuardError, note_file_name
 from jankis.markdown import Relation
 from jankis.vault import Vault, VaultError
 
@@ -30,6 +31,19 @@ class RelationInput(BaseModel):
 
     kind: str = Field(description="snake_case relation type, e.g. 'part_of'")
     target: str = Field(description="note name without .md, e.g. 'coding'")
+
+
+# Tool parameters with a short description each (texts in agent_texts.py).
+NoteName = Annotated[str, Field(description=agent_texts.PARAM_NOTE)]
+NewNoteName = Annotated[str, Field(description=agent_texts.PARAM_NEW_NOTE)]
+Heading = Annotated[str, Field(description=agent_texts.PARAM_HEADING)]
+Content = Annotated[str, Field(description=agent_texts.PARAM_CONTENT)]
+WriteHash = Annotated[str, Field(description=agent_texts.PARAM_WRITE_HASH)]
+ArchiveHeading = Annotated[str, Field(description=agent_texts.PARAM_ARCHIVE_HEADING)]
+ArchiveHash = Annotated[str, Field(description=agent_texts.PARAM_ARCHIVE_HASH)]
+Title = Annotated[str, Field(description=agent_texts.PARAM_TITLE)]
+Summary = Annotated[str, Field(description=agent_texts.PARAM_SUMMARY)]
+Relations = Annotated[list[RelationInput], Field(description=agent_texts.PARAM_RELATIONS)]
 
 
 def create_server(settings: Settings) -> FastMCP:
@@ -69,48 +83,73 @@ def _register_read_tools(server: FastMCP, vault: Vault) -> None:
             return build_map(vault)
 
     @server.tool(description=agent_texts.GET_TOC, annotations=_READ_ONLY)
-    def get_toc(note: str) -> str:
+    def get_toc(note: NoteName) -> str:
         with _agent_friendly_errors():
             return build_toc(vault, note)
 
     @server.tool(description=agent_texts.READ_SECTION, annotations=_READ_ONLY)
-    def read_section(note: str, heading: str) -> str:
+    def read_section(note: NoteName, heading: Heading) -> str:
         with _agent_friendly_errors():
             section = vault.read_section(note, heading)
         return f"hash: {section.hash}\n\n{section.body}"
 
 
 def _register_write_tools(server: FastMCP, vault: Vault) -> None:
+    # Optional parameters are plain strings with an empty default (not "string or null"):
+    # some clients, e.g. Gemini-based ones, reject nullable schemas.
+
     @server.tool(description=agent_texts.WRITE_SECTION, annotations=_CHANGES_CONTENT)
-    def write_section(note: str, heading: str, content: str, expected_hash: str | None = None) -> str:
+    def write_section(
+        note: NoteName, heading: Heading, content: Content, expected_hash: WriteHash = ""
+    ) -> str:
         with _agent_friendly_errors():
-            section = vault.write_section(note, heading, content, expected_hash)
-        return f"Saved. hash: {section.hash}\n\n{section.body}"
+            section = vault.write_section(note, heading, content, expected_hash or None)
+        return (
+            f"Saved. hash: {section.hash}\n"
+            f"{confirmation('Saved to', note, heading)}\n\n{section.body}"
+        )
 
     @server.tool(description=agent_texts.CREATE_NOTE, annotations=_CHANGES_CONTENT)
-    def create_note(note: str, title: str, summary: str, relations: list[RelationInput]) -> str:
+    def create_note(note: NewNoteName, title: Title, summary: Summary, relations: Relations) -> str:
         with _agent_friendly_errors():
             vault.create_note(
                 note, title, summary, [Relation(kind=r.kind, target=r.target) for r in relations]
             )
-        return f"Created {note}. Add content with write_section."
+        return (
+            f"Created {short_name(note)}. Add its content with write_section.\n"
+            f"{confirmation('Saved to', note)}"
+        )
 
     @server.tool(description=agent_texts.UPDATE_SUMMARY, annotations=_CHANGES_CONTENT)
-    def update_summary(note: str, summary: str) -> str:
+    def update_summary(note: NoteName, summary: Summary) -> str:
         with _agent_friendly_errors():
             vault.update_summary(note, summary)
-        return f"Summary of {note} updated."
+        return f"Summary updated.\n{confirmation('Saved to', note, 'summary')}"
 
     @server.tool(description=agent_texts.ARCHIVE, annotations=_REMOVES_CONTENT)
-    def archive(note: str, heading: str | None = None, expected_hash: str | None = None) -> str:
+    def archive(
+        note: NoteName, heading: ArchiveHeading = "", expected_hash: ArchiveHash = ""
+    ) -> str:
         with _agent_friendly_errors():
-            if heading is None:
+            if not heading:
                 vault.archive_note(note)
-                return f"Archived the whole note {note}."
-            if expected_hash is None:
+                return f"Archived the whole note.\n{confirmation('Archived', note)}"
+            if not expected_hash:
                 raise ToolError("Archiving a section needs the hash from read_section.")
             vault.archive_section(note, heading, expected_hash)
-        return f"Archived section '{heading}' of {note}."
+        return f"Archived the section.\n{confirmation('Archived', note, heading)}"
+
+
+def short_name(note: str) -> str:
+    """Notes are shown the way links are written: 'coding', not 'coding.md'."""
+    return note_file_name(note).removesuffix(".md")
+
+
+def confirmation(action: str, note: str, heading: str = "") -> str:
+    """The ready-made 🧠 line for the agent's answer. Data only: the instruction to use it
+    lives in the tool descriptions, because agents rightly do not follow orders in tool output."""
+    target = f"{short_name(note)}#{heading}" if heading else short_name(note)
+    return f"confirmation: 🧠 {action} {target}"
 
 
 def _register_prompts(server: FastMCP) -> None:

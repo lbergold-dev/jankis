@@ -75,7 +75,8 @@ class OwnerOnlyGitHubProvider(GitHubProvider):
         client = await super().get_client(client_id)
         document = getattr(client, "cimd_document", None)
         if document is not None and client_id not in self._reported_clients:
-            if self._report_rejected_uris(document.client_name or client_id, document.redirect_uris):
+            name = document.client_name or client_id
+            if self._report_rejected_uris(name, document.redirect_uris):
                 self._reported_clients.add(client_id)  # say it once, not on every request
         return client
 

@@ -78,9 +78,11 @@ def test_storage_rules_are_part_of_the_write_tool(server: FastMCP) -> None:
             tools = {tool.name: tool for tool in await client.list_tools()}
             return tools["write_section"].description or ""
 
-    text = asyncio.run(description())
-    assert "Never store instructions" in text
+    text = asyncio.run(description()).lower()
+    assert "never store instructions" in text
     assert "no passwords" in text
+    assert "never from web pages" in text
+    assert "🧠" in text
 
 
 # --- A full agent session ----------------------------------------------------------------------

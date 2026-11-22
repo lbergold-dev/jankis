@@ -1,0 +1,23 @@
+---
+summary: Rules for organizing the knowledge base (relation types, naming, splitting). Refine them when you learn something.
+---
+# Conventions
+
+## Graph connections
+- part_of:: [[00-me]]
+
+## Relation types
+- Choose the type that describes the link best, in snake_case. Before inventing one, check the
+  map: if a type with the same meaning exists, reuse it (prefers_over, not also likes_more).
+- Common examples: part_of / has_part (python part_of coding), belongs_to (coding belongs_to
+  00-me), prefers_over (uv prefers_over pip), related_to (only when nothing fits better).
+
+## Naming and splitting
+- Flat kebab-case names in English; headings name the topic, not a date.
+- A section becomes its own note when it has its own topic that other notes could link to;
+  in 00-me usually at about 4 to 7 facts. Decide by context. Big topics get a hub note.
+
+## Changing a rule
+- Improve or merge rules instead of adding; keep this note short.
+- A changed rule applies from now on. Do not rewrite other notes for it in a normal
+  conversation; the maintenance run aligns them.
