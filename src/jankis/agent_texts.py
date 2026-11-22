@@ -60,7 +60,8 @@ changes: one such line each, one below the other."""
 CREATE_NOTE = (
     "Create a new note when a topic outgrows its section (cell division): a flat kebab-case "
     "name like 'clean-code', a one-sentence summary and at least one typed relation (e.g. "
-    "part_of -> coding). Only when you add content right away with write_section; never an "
+    "part_of -> coding). Read the note 'conventions' first (relation types, naming, "
+    "splitting). Only when you add content right away with write_section; never an "
     "empty note just to fix a link. Storage rules and the 🧠 line: as in write_section."
 )
 
