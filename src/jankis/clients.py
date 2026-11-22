@@ -51,12 +51,12 @@ CLIENT_PRESETS: dict[str, ClientPreset] = {
             "https://chatgpt.com/connector_platform_oauth_redirect",
             "https://chatgpt.com/connector/oauth/*",
         ),
-        source="https://developers.openai.com/plugins/build/auth (2026-11-23)",
+        source="https://developers.openai.com/plugins/build/auth (2026-11-22)",
     ),
     "codex": ClientPreset(
         description="OpenAI Codex (local callback printed by `codex mcp add`)",
         redirect_uri_patterns=_LOOPBACK,
-        source="https://developers.openai.com/codex/mcp (2026-11-23)",
+        source="https://developers.openai.com/codex/mcp (2026-11-22)",
     ),
     "gemini": ClientPreset(
         description="Gemini app (custom connector)",
@@ -71,7 +71,7 @@ CLIENT_PRESETS: dict[str, ClientPreset] = {
     "vscode": ClientPreset(
         description="VS Code with GitHub Copilot",
         redirect_uri_patterns=("http://127.0.0.1", "https://vscode.dev/redirect"),
-        source="https://code.visualstudio.com/api/extension-guides/ai/mcp (2026-11-23)",
+        source="https://code.visualstudio.com/api/extension-guides/ai/mcp (2026-11-22)",
     ),
     "cursor": ClientPreset(
         description="Cursor (desktop app and Cursor Agents on the web)",
@@ -79,7 +79,7 @@ CLIENT_PRESETS: dict[str, ClientPreset] = {
             "https://www.cursor.com/agents/mcp/oauth/callback",
             "http://localhost:8787/callback",
         ),
-        source="https://cursor.com/docs/mcp (2026-11-23)",
+        source="https://cursor.com/docs/mcp (2026-11-22)",
     ),
 }
 
