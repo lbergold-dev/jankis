@@ -4,10 +4,14 @@ import os
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
+from urllib.parse import urlparse
 
 from dotenv import load_dotenv
 
+from jankis.clients import CLIENT_PRESETS, redirect_uri_patterns
+
 LOCALHOST = "127.0.0.1"
+_LOOPBACK_HOSTS = {"localhost", "127.0.0.1"}
 
 
 class ConfigError(Exception):
@@ -30,6 +34,8 @@ class GitHubAuthSettings:
     client_secret: str
     owner_github_id: str
     jwt_signing_key: str
+    # Where a login result may be sent: patterns of the chosen client presets + extra exact URIs.
+    allowed_redirect_uris: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -83,7 +89,55 @@ def _read_github_settings() -> GitHubAuthSettings:
         client_secret=_require("GITHUB_CLIENT_SECRET", in_server_mode=True),
         owner_github_id=_require("OWNER_GITHUB_ID", in_server_mode=True),
         jwt_signing_key=_require("JWT_SIGNING_KEY", in_server_mode=True),
+        allowed_redirect_uris=_read_allowed_redirect_uris(),
     )
+
+
+def _read_allowed_redirect_uris() -> tuple[str, ...]:
+    """Client presets (ALLOWED_CLIENTS) plus exact extra URIs (EXTRA_REDIRECT_URIS).
+
+    Never empty: FastMCP would treat a missing list as "every client may log in".
+    """
+    client_names = _read_list("ALLOWED_CLIENTS", lowercase=True)
+    unknown = [name for name in client_names if name not in CLIENT_PRESETS]
+    if unknown:
+        raise ConfigError(
+            f"ALLOWED_CLIENTS has unknown clients: {', '.join(unknown)}. "
+            f"Known: {', '.join(CLIENT_PRESETS)}. For other clients use EXTRA_REDIRECT_URIS."
+        )
+
+    extra_uris = _read_list("EXTRA_REDIRECT_URIS")
+    for uri in extra_uris:
+        _check_extra_redirect_uri(uri)
+
+    allowed = redirect_uri_patterns(client_names)
+    allowed += [uri for uri in extra_uris if uri not in allowed]
+    if not allowed:
+        raise ConfigError(
+            "ALLOWED_CLIENTS is required in server mode (e.g. ALLOWED_CLIENTS=claude). "
+            "Without it, no AI client could log in."
+        )
+    return tuple(allowed)
+
+
+def _check_extra_redirect_uri(uri: str) -> None:
+    """Extra URIs are exact addresses: https, or http only on the own machine. No wildcards."""
+    parsed = urlparse(uri)
+    if "*" in uri:
+        raise ConfigError(f"EXTRA_REDIRECT_URIS must be exact addresses without '*': '{uri}'")
+    is_https = parsed.scheme == "https" and bool(parsed.hostname)
+    is_loopback = parsed.scheme == "http" and parsed.hostname in _LOOPBACK_HOSTS
+    if not (is_https or is_loopback):
+        raise ConfigError(
+            f"EXTRA_REDIRECT_URIS entries must start with https:// "
+            f"(or http://localhost / http://127.0.0.1): '{uri}'"
+        )
+
+
+def _read_list(name: str, *, lowercase: bool = False) -> list[str]:
+    """A comma-separated setting as a list without empty entries."""
+    items = [item.strip() for item in os.getenv(name, "").split(",")]
+    return [item.lower() if lowercase else item for item in items if item]
 
 
 def _require(name: str, *, in_server_mode: bool = False) -> str:

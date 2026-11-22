@@ -5,24 +5,22 @@ GitHub account. This module adds the second question, "are you allowed in?" (aut
 and checks it on every single request, not only at login.
 """
 
+import logging
 from typing import Any
 
 from fastmcp.server.auth.auth import AccessToken
 from fastmcp.server.auth.providers.github import GitHubProvider
+from fastmcp.server.auth.redirect_validation import validate_redirect_uri
+from mcp.server.auth.provider import RegistrationError
+from mcp.shared.auth import OAuthClientInformationFull
 
 from jankis.config import GitHubAuthSettings
+
+logger = logging.getLogger(__name__)
 
 # We only need to know who the user is, so we ask GitHub for read-only profile access.
 # (FastMCP's default "user" scope would also allow changing the profile.)
 GITHUB_SCOPES = ["read:user"]
-
-# Only these AI clients may start a login. A login result is only ever sent to one of these
-# addresses, so no other program can obtain a token for this server, even with a trick link.
-# Both clients identify themselves with a published identity (CIMD); FastMCP checks it.
-ALLOWED_CLIENT_REDIRECT_URIS = [
-    "https://claude.ai/api/mcp/auth_callback",  # Claude (web, desktop, mobile, Claude Code)
-    "https://antigravity.google/oauth-callback",  # Google Antigravity
-]
 
 
 class OwnerOnlyGitHubProvider(GitHubProvider):
@@ -30,11 +28,24 @@ class OwnerOnlyGitHubProvider(GitHubProvider):
 
     The check uses the numeric GitHub user ID. Unlike the username it can never change,
     so a renamed account can't be taken over by someone who later claims the old name.
+
+    Only the AI clients allowed in `.env` may start a login (see `clients.py`). When a client
+    is turned away because of its redirect URI, the log says which URI, so the owner can add it.
     """
 
-    def __init__(self, *, owner_github_id: str, **github_provider_options: Any) -> None:
-        super().__init__(**github_provider_options)
+    def __init__(
+        self,
+        *,
+        owner_github_id: str,
+        allowed_redirect_uris: list[str],
+        **github_provider_options: Any,
+    ) -> None:
+        super().__init__(
+            allowed_client_redirect_uris=allowed_redirect_uris, **github_provider_options
+        )
         self._owner_github_id = owner_github_id
+        self._allowed_redirect_uris = allowed_redirect_uris
+        self._reported_clients: set[str] = set()
 
     async def load_access_token(self, token: str) -> AccessToken | None:
         access_token = await super().load_access_token(token)
@@ -48,15 +59,49 @@ class OwnerOnlyGitHubProvider(GitHubProvider):
         github_user_id = access_token.claims.get("sub")
         return github_user_id == self._owner_github_id
 
+    # --- Clear log messages for rejected clients ------------------------------------------------
+
+    async def register_client(self, client_info: OAuthClientInformationFull) -> None:
+        """Clients that register themselves (e.g. Gemini, Cursor, VS Code)."""
+        try:
+            await super().register_client(client_info)
+        except RegistrationError:
+            uris = [str(uri) for uri in client_info.redirect_uris or []]
+            self._report_rejected_uris(client_info.client_name or "unknown", uris)
+            raise
+
+    async def get_client(self, client_id: str) -> OAuthClientInformationFull | None:
+        """Clients with a published identity (e.g. Claude, Antigravity) are checked at login."""
+        client = await super().get_client(client_id)
+        document = getattr(client, "cimd_document", None)
+        if document is not None and client_id not in self._reported_clients:
+            if self._report_rejected_uris(document.client_name or client_id, document.redirect_uris):
+                self._reported_clients.add(client_id)  # say it once, not on every request
+        return client
+
+    def _report_rejected_uris(self, client_name: str, uris: list[str]) -> bool:
+        """Log every URI that is not allowed. Returns True if there was one."""
+        allowed = self._allowed_redirect_uris
+        rejected = [uri for uri in uris if not validate_redirect_uri(uri, allowed)]
+        for uri in rejected:
+            logger.warning(
+                "Client '%s' uses the redirect URI '%s', which is not allowed, so logins with it "
+                "are rejected. If you trust this client, add it to ALLOWED_CLIENTS (known "
+                "clients) or EXTRA_REDIRECT_URIS.",
+                client_name,
+                uri,
+            )
+        return bool(rejected)
+
 
 def create_auth_provider(settings: GitHubAuthSettings) -> OwnerOnlyGitHubProvider:
     """Build the login for server mode from the settings in .env."""
     return OwnerOnlyGitHubProvider(
         owner_github_id=settings.owner_github_id,
+        allowed_redirect_uris=list(settings.allowed_redirect_uris),
         client_id=settings.client_id,
         client_secret=settings.client_secret,
         base_url=settings.public_url,
         jwt_signing_key=settings.jwt_signing_key,
         required_scopes=GITHUB_SCOPES,
-        allowed_client_redirect_uris=ALLOWED_CLIENT_REDIRECT_URIS,
     )

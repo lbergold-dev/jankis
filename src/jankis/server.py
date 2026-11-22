@@ -1,5 +1,6 @@
 """Server: exposes the vault to agents as MCP tools (thin layer over the other modules)."""
 
+import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -120,10 +121,20 @@ def _register_prompts(server: FastMCP) -> None:
 
 def main() -> None:
     """Start the server. It always listens on localhost only; Tailscale Funnel exposes it."""
+    _show_jankis_log_messages()
     settings = load_settings()
     server = create_server(settings)
     print(f"Starting {SERVER_NAME} in {settings.mode} mode on {LOCALHOST}:{settings.port}")
     server.run(transport="http", host=LOCALHOST, port=settings.port)
+
+
+def _show_jankis_log_messages() -> None:
+    """Print our own log messages (e.g. rejected clients) next to the server output."""
+    handler = logging.StreamHandler()
+    handler.setFormatter(logging.Formatter("%(levelname)s:  %(name)s: %(message)s"))
+    jankis_logger = logging.getLogger("jankis")
+    jankis_logger.addHandler(handler)
+    jankis_logger.setLevel(logging.INFO)
 
 
 if __name__ == "__main__":

@@ -12,8 +12,10 @@ SERVER_VALUES = {
     "GITHUB_CLIENT_SECRET": "secret",
     "OWNER_GITHUB_ID": "1000",
     "JWT_SIGNING_KEY": "key",
+    "ALLOWED_CLIENTS": "claude",
 }
-ALL_KEYS = ["MODE", "PORT", "VAULT_PATH", *SERVER_VALUES]
+ALL_KEYS = ["MODE", "PORT", "VAULT_PATH", "EXTRA_REDIRECT_URIS", *SERVER_VALUES]
+CLAUDE_CALLBACK = "https://claude.ai/api/mcp/auth_callback"
 
 
 @pytest.fixture
@@ -47,6 +49,77 @@ def test_server_mode_reads_github_settings(
     assert settings.mode is Mode.SERVER
     assert settings.github is not None
     assert settings.github.owner_github_id == "1000"
+
+
+@pytest.fixture
+def server_env(clean_env: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Server mode with all values set; tests change single values."""
+    monkeypatch.setenv("MODE", "server")
+    for key, value in SERVER_VALUES.items():
+        monkeypatch.setenv(key, value)
+    return clean_env
+
+
+def allowed_uris(env_file: Path) -> tuple[str, ...]:
+    settings = load_settings(env_file)
+    assert settings.github is not None
+    return settings.github.allowed_redirect_uris
+
+
+def test_allowed_clients_become_redirect_uri_patterns(
+    server_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ALLOWED_CLIENTS", " Claude , chatgpt ")
+    uris = allowed_uris(server_env)
+    assert CLAUDE_CALLBACK in uris
+    assert "https://chatgpt.com/connector_platform_oauth_redirect" in uris
+
+
+def test_no_clients_at_all_refuses_to_start(
+    server_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An empty list would let every client in, so the server must not start."""
+    monkeypatch.setenv("ALLOWED_CLIENTS", "")
+    with pytest.raises(ConfigError, match="ALLOWED_CLIENTS is required"):
+        load_settings(server_env)
+
+
+def test_unknown_client_name_is_rejected_with_the_known_ones(
+    server_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ALLOWED_CLIENTS", "claude,grokk")
+    with pytest.raises(ConfigError, match="grokk.*Known: claude"):
+        load_settings(server_env)
+
+
+def test_extra_uris_are_added_and_work_without_presets(
+    server_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ALLOWED_CLIENTS", "")
+    monkeypatch.setenv(
+        "EXTRA_REDIRECT_URIS", "https://grok.example.com/callback, http://localhost:9000/cb"
+    )
+    assert allowed_uris(server_env) == (
+        "https://grok.example.com/callback",
+        "http://localhost:9000/cb",
+    )
+
+
+@pytest.mark.parametrize(
+    "uri",
+    [
+        "https://*.example.com/callback",  # wildcard
+        "http://example.com/callback",  # plain http outside the own machine
+        "callback",  # not an address
+        "javascript:alert(1)",
+    ],
+)
+def test_unsafe_extra_uris_refuse_to_start(
+    server_env: Path, monkeypatch: pytest.MonkeyPatch, uri: str
+) -> None:
+    monkeypatch.setenv("EXTRA_REDIRECT_URIS", uri)
+    with pytest.raises(ConfigError, match="EXTRA_REDIRECT_URIS"):
+        load_settings(server_env)
 
 
 def test_server_mode_without_secrets_refuses_to_start(

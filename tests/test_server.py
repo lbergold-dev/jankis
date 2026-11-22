@@ -9,6 +9,7 @@ from fastmcp import Client, FastMCP
 from fastmcp.exceptions import ToolError
 from starlette.testclient import TestClient
 
+from jankis.clients import redirect_uri_patterns
 from jankis.config import ConfigError, GitHubAuthSettings, Mode, Settings
 from jankis.server import create_server
 
@@ -162,6 +163,7 @@ def http_client(vault_path: Path) -> TestClient:
         client_secret="test-client-secret",
         owner_github_id="1000",
         jwt_signing_key="test-signing-key-that-is-long-enough-for-tests",
+        allowed_redirect_uris=tuple(redirect_uri_patterns(["claude"])),
     )
     settings = Settings(mode=Mode.SERVER, port=8000, vault_path=vault_path, github=github)
     app = create_server(settings).http_app()
