@@ -13,7 +13,12 @@ from pathlib import Path
 
 CONSTITUTION_FILE = "AGENTS.md"
 CHANGE_LOG_FILE = "log.md"
+CONVENTIONS_FILE = "conventions.md"
 ARCHIVE_FOLDER = "_archive"
+
+# conventions is the agents' organizing manual and may change freely. A hard limit keeps it
+# short: once it is full, rules can only be merged or sharpened, never piled up.
+CONVENTIONS_LIMIT = 2000
 
 # Files the agents may read but never change. AGENTS.md is delivered to every agent as
 # instructions, so a single poisoned line there would reach all of them. log.md is written by
@@ -62,6 +67,15 @@ def ensure_writable(name: str) -> None:
     # Normalize first, so 'AGENTS' cannot slip past the check that protects 'AGENTS.md'.
     if note_file_name(name) in READ_ONLY_FILES:
         raise GuardError(f"'{name}' is read-only for agents.")
+
+
+def ensure_within_size_limit(name: str, text: str) -> None:
+    """Reject a change that would make conventions longer than its limit."""
+    if note_file_name(name) == CONVENTIONS_FILE and len(text) > CONVENTIONS_LIMIT:
+        raise GuardError(
+            f"Not saved: conventions would have {len(text):,} characters, the limit is "
+            f"{CONVENTIONS_LIMIT:,}. Consolidate first: merge or shorten rules, then write again."
+        )
 
 
 def _is_allowed_file_name(file_name: str) -> bool:

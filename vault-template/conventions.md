@@ -4,7 +4,7 @@ summary: Rules for organizing the knowledge base (relation types, naming, splitt
 # Conventions
 
 ## Graph connections
-- part_of:: [[00-me]]
+- belongs_to:: [[00-me]]
 
 ## Relation types
 - Choose the type that describes the link best, in snake_case. Before inventing one, check the

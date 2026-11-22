@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from jankis.guards import GuardError
+from jankis.guards import CONVENTIONS_LIMIT, GuardError
 from jankis.markdown import Relation
 from jankis.vault import Vault, VaultError
 
@@ -67,8 +67,9 @@ def test_existing_section_needs_the_current_hash(vault: Vault) -> None:
 
 
 def test_existing_section_without_hash_is_rejected(vault: Vault) -> None:
+    """A missing hash means 'not read yet', not 'changed meanwhile': the message says so."""
     vault.write_section("python.md", "Tooling", "- Uses uv", expected_hash=None)
-    with pytest.raises(VaultError, match="changed since you read it"):
+    with pytest.raises(VaultError, match="already exists. Read it with read_section"):
         vault.write_section("python.md", "Tooling", "- Uses pip", expected_hash=None)
 
 
@@ -101,6 +102,18 @@ def test_missing_note_and_section_give_helpful_errors(vault: Vault) -> None:
         vault.read_note("missing.md")
     with pytest.raises(VaultError, match="get_toc"):
         vault.read_section("python.md", "Missing")
+
+
+def test_conventions_cannot_grow_beyond_its_limit(vault: Vault) -> None:
+    vault.create_note("conventions.md", "Conventions", "Rules", [Relation("belongs_to", "00-me")])
+    vault.write_section("conventions.md", "Naming", "- Short names", expected_hash=None)
+
+    with pytest.raises(GuardError, match="Consolidate first"):
+        vault.write_section("conventions.md", "More", "- " + "x" * CONVENTIONS_LIMIT, None)
+    assert vault.read_note("conventions.md").find_section("More") is None
+
+    # Other notes have no such limit.
+    vault.write_section("python.md", "Long", "- " + "x" * CONVENTIONS_LIMIT, expected_hash=None)
 
 
 def test_summary_can_be_updated(vault: Vault) -> None:

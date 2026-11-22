@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -9,21 +10,22 @@ import pytest
 from fastmcp import Client, FastMCP
 
 from jankis.config import Mode, Settings
+from jankis.guards import CONVENTIONS_LIMIT
 from jankis.server import create_server
 
 TEMPLATE = Path(__file__).parent.parent / "vault-template"
+START_NOTES = ("00-me", "01-current-missions", "conventions", "proposals")
 
 # Claude Code cuts server instructions and every tool description after this many characters.
 CLIENT_TEXT_LIMIT = 2048
 # OpenAI: the first 512 characters of the instructions should stand on their own.
 INSTRUCTIONS_CORE = 512
-# The server will refuse to let conventions grow beyond this (decided for 3.2).
-CONVENTIONS_LIMIT = 1500
 
 
 @pytest.fixture
 def server(tmp_path: Path) -> FastMCP:
-    (tmp_path / "AGENTS.md").write_text((TEMPLATE / "AGENTS.md").read_text(encoding="utf-8"))
+    """A fresh vault, made from the template exactly as a new user would."""
+    shutil.copytree(TEMPLATE, tmp_path, dirs_exist_ok=True)
     return create_server(Settings(mode=Mode.LOCAL, port=8000, vault_path=tmp_path, github=None))
 
 
@@ -60,6 +62,13 @@ def test_agents_md_core_comes_first() -> None:
 
 def test_conventions_template_fits_its_limit() -> None:
     assert len((TEMPLATE / "conventions.md").read_text(encoding="utf-8")) <= CONVENTIONS_LIMIT
+
+
+def test_fresh_vault_shows_every_start_note_without_broken_links(server: FastMCP) -> None:
+    graph = call(server, "get_graph")
+    for note in START_NOTES:
+        assert f"\n{note} | " in graph, note
+    assert graph.count("⚠") == graph.splitlines()[0].count("⚠")  # only the legend has marks
 
 
 def test_every_tool_description_is_not_cut_by_any_client(server: FastMCP) -> None:

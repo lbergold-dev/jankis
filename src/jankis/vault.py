@@ -1,6 +1,7 @@
 """Vault: read, write, create and archive Markdown notes and their sections.
 
-Every change goes through the guards first (valid file name, not read-only, no sensitive data).
+Every change goes through the guards first (valid file name, not read-only, no sensitive data)
+and, before saving, through the size limit of conventions.
 Writes are protected by a lock and by the section hash: an agent can only overwrite a section
 it has seen in its current state, so two agents never silently overwrite each other.
 """
@@ -20,6 +21,7 @@ from jankis.guards import (
     CHANGE_LOG_FILE,
     GuardError,
     ensure_no_sensitive_data,
+    ensure_within_size_limit,
     ensure_writable,
     note_file_name,
     resolve_vault_file,
@@ -114,6 +116,11 @@ class Vault:
                     raise VaultError(f"Section '## {heading}' no longer exists. Read it again.")
                 section = Section(heading=heading, body="")
                 note.sections.append(section)
+            elif expected_hash is None:
+                raise VaultError(
+                    f"Section '## {heading}' already exists. Read it with read_section, then "
+                    "write the whole section with your change and its hash."
+                )
             elif expected_hash != section_hash(section.body):
                 raise VaultError(
                     f"Section '## {heading}' was changed since you read it. "
@@ -199,9 +206,14 @@ class Vault:
     # --- Internals ----------------------------------------------------------------------------
 
     def _save_change(self, name: str, note: Note, today: date, operation: str, target: str) -> None:
-        """Set `updated`, save the note and add the change to log.md. Caller holds the lock."""
+        """Set `updated`, save the note and add the change to log.md. Caller holds the lock.
+
+        The size limit is checked here, on the finished text, so it covers every kind of change.
+        """
         note.frontmatter["updated"] = today.isoformat()
-        _write_atomically(resolve_vault_file(self.root, name), render_note(note))
+        text = render_note(note)
+        ensure_within_size_limit(name, text)
+        _write_atomically(resolve_vault_file(self.root, name), text)
         self._change_log.record(operation, target, today)
 
     def _append_to_archive(self, name: str, text: str) -> None:
