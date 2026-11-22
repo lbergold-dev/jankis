@@ -108,12 +108,13 @@ def test_conventions_cannot_grow_beyond_its_limit(vault: Vault) -> None:
     vault.create_note("conventions.md", "Conventions", "Rules", [Relation("belongs_to", "00-me")])
     vault.write_section("conventions.md", "Naming", "- Short names", expected_hash=None)
 
+    too_long = "- " + "x" * CONVENTIONS_LIMIT
     with pytest.raises(GuardError, match="Consolidate first"):
-        vault.write_section("conventions.md", "More", "- " + "x" * CONVENTIONS_LIMIT, None)
+        vault.write_section("conventions.md", "More", too_long, expected_hash=None)
     assert vault.read_note("conventions.md").find_section("More") is None
 
     # Other notes have no such limit.
-    vault.write_section("python.md", "Long", "- " + "x" * CONVENTIONS_LIMIT, expected_hash=None)
+    vault.write_section("python.md", "Long", too_long, expected_hash=None)
 
 
 def test_summary_can_be_updated(vault: Vault) -> None:
@@ -132,6 +133,13 @@ def test_archived_section_leaves_the_note_and_lands_in_the_archive(vault: Vault)
     archive_text = (vault.root / "_archive" / "python.md").read_text()
     assert "## Old (archived 2026-11-21)" in archive_text
     assert "- Used pip" in archive_text
+
+
+def test_archiving_a_section_needs_its_hash(vault: Vault) -> None:
+    vault.write_section("python.md", "Old", "- Used pip", expected_hash=None)
+    with pytest.raises(VaultError, match="needs the hash from read_section"):
+        vault.archive_section("python.md", "Old", expected_hash="")
+    assert vault.read_note("python.md").find_section("Old") is not None
 
 
 def test_archived_note_disappears_from_the_list(vault: Vault) -> None:

@@ -1,17 +1,16 @@
 """What agents read must reach every client: within length limits, simple schemas, 🧠 line."""
 
-import asyncio
 import json
 import shutil
 from pathlib import Path
-from typing import Any
 
 import pytest
-from fastmcp import Client, FastMCP
+from fastmcp import FastMCP
 
 from jankis.config import Mode, Settings
 from jankis.guards import CONVENTIONS_LIMIT
 from jankis.server import create_server
+from mcp_helpers import call, hash_from, list_tools
 
 TEMPLATE = Path(__file__).parent.parent / "vault-template"
 START_NOTES = ("00-me", "01-current-missions", "conventions", "proposals")
@@ -27,22 +26,6 @@ def server(tmp_path: Path) -> FastMCP:
     """A fresh vault, made from the template exactly as a new user would."""
     shutil.copytree(TEMPLATE, tmp_path, dirs_exist_ok=True)
     return create_server(Settings(mode=Mode.LOCAL, port=8000, vault_path=tmp_path, github=None))
-
-
-def list_tools(server: FastMCP) -> list[Any]:
-    async def run() -> list[Any]:
-        async with Client(server) as client:
-            return await client.list_tools()
-
-    return asyncio.run(run())
-
-
-def call(server: FastMCP, tool: str, **arguments: Any) -> str:
-    async def run() -> str:
-        async with Client(server) as client:
-            return (await client.call_tool(tool, arguments)).data
-
-    return asyncio.run(run())
 
 
 # --- Length limits ---------------------------------------------------------------------------
@@ -65,10 +48,10 @@ def test_conventions_template_fits_its_limit() -> None:
 
 
 def test_fresh_vault_shows_every_start_note_without_broken_links(server: FastMCP) -> None:
-    graph = call(server, "get_graph")
-    for note in START_NOTES:
-        assert f"\n{note} | " in graph, note
-    assert graph.count("⚠") == graph.splitlines()[0].count("⚠")  # only the legend has marks
+    legend, *note_lines = call(server, "get_graph").splitlines()
+    assert [line.split(" | ")[0] for line in note_lines] == list(START_NOTES)
+    for line in note_lines:
+        assert "⚠" not in line, line
 
 
 def test_every_tool_description_is_not_cut_by_any_client(server: FastMCP) -> None:
@@ -103,10 +86,8 @@ def test_write_tools_return_the_confirmation_line(server: FastMCP) -> None:
     summary = call(server, "update_summary", note="coding", summary="Programming hub")
     assert "confirmation: 🧠 Saved to coding#summary" in summary
 
-    hash_line = next(line for line in written.splitlines() if line.startswith("Saved. hash: "))
     archived = call(
-        server, "archive", note="coding", heading="Style",
-        expected_hash=hash_line.removeprefix("Saved. hash: "),
+        server, "archive", note="coding", heading="Style", expected_hash=hash_from(written)
     )
     assert "confirmation: 🧠 Archived coding#Style" in archived
 

@@ -44,7 +44,8 @@ def test_parses_frontmatter_preamble_and_sections() -> None:
         "updated": "2026-11-24",
     }
     assert note.preamble == "# Python"
-    assert [section.heading for section in note.sections] == ["Graph connections", "Tooling", "Style"]
+    headings = [section.heading for section in note.sections]
+    assert headings == ["Graph connections", "Tooling", "Style"]
 
 
 def test_sub_headings_belong_to_their_section() -> None:

@@ -5,10 +5,11 @@ for a long time. Keys look like "python.md#Tooling", values are dates like "2026
 """
 
 import json
-import os
 import threading
 from datetime import date
 from pathlib import Path
+
+from jankis.files import write_atomically
 
 ACCESS_LOG_FILE = ".access.json"
 
@@ -24,15 +25,10 @@ class AccessLog:
         with self._lock:
             entries = self.last_reads()
             entries[f"{note_name}#{heading}"] = day.isoformat()
-            self._save(entries)
+            write_atomically(self._path, json.dumps(entries, indent=2, sort_keys=True) + "\n")
 
     def last_reads(self) -> dict[str, str]:
         """All entries, e.g. {"python.md#Tooling": "2026-11-21"}."""
         if not self._path.exists():
             return {}
         return json.loads(self._path.read_text(encoding="utf-8"))
-
-    def _save(self, entries: dict[str, str]) -> None:
-        temporary = self._path.with_name(f"{self._path.name}.tmp")
-        temporary.write_text(json.dumps(entries, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        os.replace(temporary, self._path)

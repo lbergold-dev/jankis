@@ -15,7 +15,7 @@ from jankis import agent_texts
 from jankis.auth import create_auth_provider
 from jankis.config import LOCALHOST, ConfigError, Settings, load_settings
 from jankis.graph import build_map, build_toc
-from jankis.guards import CONSTITUTION_FILE, GuardError, note_file_name
+from jankis.guards import CONSTITUTION_FILE, GuardError, short_note_name
 from jankis.markdown import Relation
 from jankis.vault import Vault, VaultError
 
@@ -116,7 +116,7 @@ def _register_write_tools(server: FastMCP, vault: Vault) -> None:
                 note, title, summary, [Relation(kind=r.kind, target=r.target) for r in relations]
             )
         return (
-            f"Created {short_name(note)}. Add its content with write_section.\n"
+            f"Created {short_note_name(note)}. Add its content with write_section.\n"
             f"{confirmation('Saved to', note)}"
         )
 
@@ -134,21 +134,14 @@ def _register_write_tools(server: FastMCP, vault: Vault) -> None:
             if not heading:
                 vault.archive_note(note)
                 return f"Archived the whole note.\n{confirmation('Archived', note)}"
-            if not expected_hash:
-                raise ToolError("Archiving a section needs the hash from read_section.")
             vault.archive_section(note, heading, expected_hash)
         return f"Archived the section.\n{confirmation('Archived', note, heading)}"
-
-
-def short_name(note: str) -> str:
-    """Notes are shown the way links are written: 'coding', not 'coding.md'."""
-    return note_file_name(note).removesuffix(".md")
 
 
 def confirmation(action: str, note: str, heading: str = "") -> str:
     """The ready-made 🧠 line for the agent's answer. Data only: the instruction to use it
     lives in the tool descriptions, because agents rightly do not follow orders in tool output."""
-    target = f"{short_name(note)}#{heading}" if heading else short_name(note)
+    target = f"{short_note_name(note)}#{heading}" if heading else short_note_name(note)
     return f"confirmation: 🧠 {action} {target}"
 
 

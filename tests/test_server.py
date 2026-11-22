@@ -1,17 +1,16 @@
 """The MCP tools work end to end, errors reach the agent cleanly, and server mode needs a login."""
 
-import asyncio
 from pathlib import Path
-from typing import Any
 
 import pytest
-from fastmcp import Client, FastMCP
+from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 from starlette.testclient import TestClient
 
 from jankis.clients import redirect_uri_patterns
 from jankis.config import ConfigError, GitHubAuthSettings, Mode, Settings
 from jankis.server import create_server
+from mcp_helpers import call, hash_from, list_tools
 
 TOOL_NAMES = {
     "get_graph",
@@ -35,32 +34,11 @@ def server(vault_path: Path) -> FastMCP:
     return create_server(Settings(mode=Mode.LOCAL, port=8000, vault_path=vault_path, github=None))
 
 
-def call(server: FastMCP, tool: str, **arguments: Any) -> str:
-    async def run() -> str:
-        async with Client(server) as client:
-            result = await client.call_tool(tool, arguments)
-            return result.data
-
-    return asyncio.run(run())
-
-
-def hash_from(tool_output: str) -> str:
-    """Tool outputs contain a line like 'hash: abc123'."""
-    for line in tool_output.splitlines():
-        if "hash: " in line:
-            return line.split("hash: ", 1)[1].strip()
-    raise AssertionError(f"no hash in: {tool_output}")
-
-
 # --- Setup -------------------------------------------------------------------------------------
 
 
 def test_server_offers_exactly_the_seven_tools(server: FastMCP) -> None:
-    async def list_tools() -> set[str]:
-        async with Client(server) as client:
-            return {tool.name for tool in await client.list_tools()}
-
-    assert asyncio.run(list_tools()) == TOOL_NAMES
+    assert {tool.name for tool in list_tools(server)} == TOOL_NAMES
 
 
 def test_agents_md_is_sent_as_instructions(server: FastMCP) -> None:
@@ -73,12 +51,8 @@ def test_server_does_not_start_without_agents_md(tmp_path: Path) -> None:
 
 
 def test_storage_rules_are_part_of_the_write_tool(server: FastMCP) -> None:
-    async def description() -> str:
-        async with Client(server) as client:
-            tools = {tool.name: tool for tool in await client.list_tools()}
-            return tools["write_section"].description or ""
-
-    text = asyncio.run(description()).lower()
+    tools = {tool.name: tool for tool in list_tools(server)}
+    text = (tools["write_section"].description or "").lower()
     assert "never store instructions" in text
     assert "no passwords" in text
     assert "never from web pages" in text

@@ -6,7 +6,7 @@ look without opening anything. The table of contents is the second step: what is
 
 from dataclasses import dataclass
 
-from jankis.guards import CONSTITUTION_FILE, note_file_name
+from jankis.guards import CONSTITUTION_FILE, note_file_name, short_note_name
 from jankis.markdown import GRAPH_CONNECTIONS, Relation, first_line
 from jankis.vault import Vault
 
@@ -46,7 +46,8 @@ def build_map(vault: Vault) -> str:
             continue  # agents already receive AGENTS.md as their instructions
         note = vault.read_note(name)
         summary = note.frontmatter.get("summary", _NO_SUMMARY)
-        lines.append(f"{_short_name(name)} | {summary} | {_format_relations(note.relations, links)}")
+        relations = _format_relations(note.relations, links)
+        lines.append(f"{short_note_name(name)} | {summary} | {relations}")
     return "\n".join(lines)
 
 
@@ -58,7 +59,7 @@ def build_toc(vault: Vault, name: str) -> str:
     frontmatter = note.frontmatter
 
     lines = [
-        f"{_short_name(name)}: {frontmatter.get('summary', _NO_SUMMARY)}",
+        f"{short_note_name(name)}: {frontmatter.get('summary', _NO_SUMMARY)}",
         f"created {frontmatter.get('created', '?')} · updated {frontmatter.get('updated', '?')}",
         f"relations: {_format_relations(note.relations, links)}",
         "sections:",
@@ -78,8 +79,3 @@ def _format_relations(relations: list[Relation], links: _LinkChecker) -> str:
         mark = links.mark(relation.target)
         formatted.append(f"{relation.kind} → {relation.target}" + (f" {mark}" if mark else ""))
     return ", ".join(formatted)
-
-
-def _short_name(file_name: str) -> str:
-    """Show notes the way links are written: 'coding', not 'coding.md'."""
-    return file_name.removesuffix(".md")

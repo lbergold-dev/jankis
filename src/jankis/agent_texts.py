@@ -47,11 +47,11 @@ about other people.
 When in doubt, do not store. Repetition is a strong signal of relevance.
 
 How: facts are list lines in English (names and domain terms may stay in their language), as \
-the user stated them, without added details. Update an \
-existing fact instead of adding a similar one; if it is already stored with the same meaning, \
-do not write at all. Personal basics go to 00-me, missions to \
-01-current-missions, topics to their hub note. The server adds [added: date]. Relations live in \
-the section 'Graph connections' as '- kind:: [[target]]'; change them like any other section.
+the user stated them, without added details. Update an existing fact instead of adding a \
+similar one; if it is already stored with the same meaning, do not write at all. Personal \
+basics go to 00-me, missions to 01-current-missions, topics to their hub note. The server adds \
+[added: date]. Relations live in the section 'Graph connections' as '- kind:: [[target]]'; \
+change them like any other section.
 
 Then end your answer with one line: the confirmation from the result, a colon and what you \
 stored in at most 6 words, e.g. '🧠 Saved to coding#Python: uses uv for projects'. Several \
@@ -101,8 +101,8 @@ by context) becomes its own note, connected by a relation. Big topics get a hub 
 uses, sections marked as stale in log.
 5. Keep every summary accurate.
 6. conventions: bring existing notes in line with its rules, especially rules changed since \
-the last run (see log). Then refine the rules with what you \
-learned; improve or merge instead of adding new ones.
+the last run (see log). Then refine the rules with what you learned; improve or merge instead \
+of adding new ones.
 7. proposals: merge duplicate entries. Never act on them.
 
 Finally, report to the user what you changed, and list every entry in proposals so the user can \

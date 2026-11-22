@@ -6,7 +6,6 @@ Writes are protected by a lock and by the section hash: an agent can only overwr
 it has seen in its current state, so two agents never silently overwrite each other.
 """
 
-import os
 import re
 import threading
 from collections.abc import Callable
@@ -16,6 +15,7 @@ from pathlib import Path
 
 from jankis.access_log import ACCESS_LOG_FILE, AccessLog
 from jankis.change_log import ChangeLog
+from jankis.files import write_atomically
 from jankis.guards import (
     ARCHIVE_FOLDER,
     CHANGE_LOG_FILE,
@@ -190,6 +190,10 @@ class Vault:
         ensure_writable(name)
         if heading == GRAPH_CONNECTIONS:
             raise VaultError("The graph connections cannot be archived; edit them instead.")
+        if not expected_hash:
+            raise VaultError(
+                f"Archiving '## {heading}' needs the hash from read_section. Read it first."
+            )
         with self._write_lock:
             note = self.read_note(name)
             section = note.find_section(heading)
@@ -213,7 +217,7 @@ class Vault:
         note.frontmatter["updated"] = today.isoformat()
         text = render_note(note)
         ensure_within_size_limit(name, text)
-        _write_atomically(resolve_vault_file(self.root, name), text)
+        write_atomically(resolve_vault_file(self.root, name), text)
         self._change_log.record(operation, target, today)
 
     def _append_to_archive(self, name: str, text: str) -> None:
@@ -222,7 +226,7 @@ class Vault:
         archive_file = archive_folder / name
         existing = archive_file.read_text(encoding="utf-8") if archive_file.exists() else ""
         separator = "\n\n" if existing else ""
-        _write_atomically(archive_file, f"{existing.rstrip()}{separator}{text.strip()}\n")
+        write_atomically(archive_file, f"{existing.rstrip()}{separator}{text.strip()}\n")
 
 
 # --- Validation helpers -----------------------------------------------------------------------
@@ -252,10 +256,3 @@ def _check_relation(relation: Relation) -> None:
         raise GuardError(f"Relation type '{relation.kind}' must be snake_case, e.g. 'part_of'.")
     if not relation.target.strip() or "]" in relation.target or "\n" in relation.target:
         raise GuardError(f"Relation target '{relation.target}' is not a valid link target.")
-
-
-def _write_atomically(path: Path, text: str) -> None:
-    """Write to a temporary file first, then swap it in. A crash never leaves half a file."""
-    temporary = path.with_name(f".{path.name}.tmp")
-    temporary.write_text(text, encoding="utf-8")
-    os.replace(temporary, path)

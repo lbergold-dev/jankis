@@ -15,6 +15,7 @@ jankis = "jankis.server:main"
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "ruff>=0.17.6",
 ]
 
 [build-system]
@@ -23,3 +24,11 @@ build-backend = "uv_build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# Errors, warnings, unused code and import order. Checking only; the code is not auto-formatted.
+select = ["E", "W", "F", "I"]

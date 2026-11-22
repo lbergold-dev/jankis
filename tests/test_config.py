@@ -1,4 +1,4 @@
-"""Settings are read from the environment; the app refuses to start with missing or invalid values."""
+"""Settings are read from the environment; the app refuses to start with missing or bad values."""
 
 from pathlib import Path
 

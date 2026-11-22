@@ -42,6 +42,11 @@ def note_file_name(name: str) -> str:
     return name if name.endswith(".md") else f"{name}.md"
 
 
+def short_note_name(name: str) -> str:
+    """The counterpart of note_file_name: 'coding.md' -> 'coding', the way links are written."""
+    return note_file_name(name).removesuffix(".md")
+
+
 def resolve_vault_file(vault_root: Path, name: str) -> Path:
     """Turn a note name from an agent into a safe absolute path inside the vault.
 
@@ -173,5 +178,6 @@ def ensure_no_sensitive_data(text: str) -> None:
     if found:
         raise GuardError(
             "Not saved: the text seems to contain " + ", ".join(found) + ". "
-            "Sensitive data (passwords, keys, bank and card data) is never stored in the knowledge base."
+            "Sensitive data (passwords, keys, bank and card data) is never stored in the "
+            "knowledge base."
         )

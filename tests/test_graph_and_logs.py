@@ -16,7 +16,9 @@ TODAY = date(2026, 11, 21)
 def vault(tmp_path: Path) -> Vault:
     vault = Vault(tmp_path, today=lambda: TODAY)
     (tmp_path / "AGENTS.md").write_text("# Rules\n")
-    vault.create_note("coding.md", "Coding", "Hub for programming", [Relation("has_part", "python")])
+    vault.create_note(
+        "coding.md", "Coding", "Hub for programming", [Relation("has_part", "python")]
+    )
     vault.create_note(
         "python.md",
         "Python",
