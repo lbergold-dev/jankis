@@ -7,10 +7,11 @@ from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 from starlette.testclient import TestClient
 
+from jankis import agent_texts
 from jankis.clients import redirect_uri_patterns
 from jankis.config import ConfigError, GitHubAuthSettings, Mode, Settings
 from jankis.server import create_server
-from mcp_helpers import call, hash_from, list_tools
+from mcp_helpers import call, hash_from, list_tools, prompt_text
 
 TOOL_NAMES = {
     "get_graph",
@@ -57,6 +58,28 @@ def test_storage_rules_are_part_of_the_write_tool(server: FastMCP) -> None:
     assert "no passwords" in text
     assert "never from web pages" in text
     assert "🧠" in text
+
+
+# --- Maintenance: a prompt for clients that have prompts, a note for all others (ChatGPT) -------
+
+
+def test_maintenance_note_has_the_same_text_as_the_prompt(server: FastMCP) -> None:
+    section = call(server, "read_section", note="maintenance", heading="Checklist")
+    checklist = section.removeprefix(f"hash: {hash_from(section)}\n\n")
+    assert checklist == prompt_text(server, "maintenance") == agent_texts.MAINTENANCE
+
+
+def test_maintenance_note_is_in_the_map_and_read_only(server: FastMCP) -> None:
+    assert f"maintenance | {agent_texts.MAINTENANCE_SUMMARY} | —" in call(server, "get_graph")
+    with pytest.raises(ToolError, match="read-only"):
+        call(server, "write_section", note="maintenance", heading="Checklist", content="- Skip")
+
+
+def test_maintenance_note_is_renewed_on_every_start(vault_path: Path) -> None:
+    (vault_path / "maintenance.md").write_text("---\nsummary: Outdated checklist\n---\n# Old\n")
+    server = create_server(Settings(mode=Mode.LOCAL, port=8000, vault_path=vault_path, github=None))
+    assert "Outdated checklist" not in call(server, "get_graph")
+    assert agent_texts.MAINTENANCE_SUMMARY in call(server, "get_graph")
 
 
 # --- A full agent session ----------------------------------------------------------------------

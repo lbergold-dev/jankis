@@ -13,7 +13,8 @@ from jankis.server import create_server
 from mcp_helpers import call, hash_from, list_tools
 
 TEMPLATE = Path(__file__).parent.parent / "vault-template"
-START_NOTES = ("00-me", "01-current-missions", "conventions", "proposals")
+# The start notes of the template, plus maintenance, which the server writes on every start.
+FRESH_VAULT_NOTES = ("00-me", "01-current-missions", "conventions", "maintenance", "proposals")
 
 # Claude Code cuts server instructions and every tool description after this many characters.
 CLIENT_TEXT_LIMIT = 2048
@@ -47,9 +48,24 @@ def test_conventions_template_fits_its_limit() -> None:
     assert len((TEMPLATE / "conventions.md").read_text(encoding="utf-8")) <= CONVENTIONS_LIMIT
 
 
-def test_fresh_vault_shows_every_start_note_without_broken_links(server: FastMCP) -> None:
+def test_conventions_template_names_the_limit_of_the_server() -> None:
+    """The agent should know why it improves rules instead of adding them."""
+    text = (TEMPLATE / "conventions.md").read_text(encoding="utf-8")
+    assert f"beyond {CONVENTIONS_LIMIT:,} characters" in text
+
+
+def test_reading_conventions_shows_how_full_it_is(server: FastMCP, tmp_path: Path) -> None:
+    length = len((tmp_path / "conventions.md").read_text(encoding="utf-8"))
+    rules = call(server, "read_section", note="conventions", heading="Changing a rule")
+    assert f"size: conventions has {length:,} of {CONVENTIONS_LIMIT:,} characters" in rules
+
+    other = call(server, "read_section", note="maintenance", heading="Checklist")
+    assert "size:" not in other
+
+
+def test_fresh_vault_shows_every_note_without_broken_links(server: FastMCP) -> None:
     legend, *note_lines = call(server, "get_graph").splitlines()
-    assert [line.split(" | ")[0] for line in note_lines] == list(START_NOTES)
+    assert [line.split(" | ")[0] for line in note_lines] == list(FRESH_VAULT_NOTES)
     for line in note_lines:
         assert "⚠" not in line, line
 

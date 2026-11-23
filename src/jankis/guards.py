@@ -14,6 +14,7 @@ from pathlib import Path
 CONSTITUTION_FILE = "AGENTS.md"
 CHANGE_LOG_FILE = "log.md"
 CONVENTIONS_FILE = "conventions.md"
+MAINTENANCE_FILE = "maintenance.md"
 ARCHIVE_FOLDER = "_archive"
 
 # conventions is the agents' organizing manual and may change freely. A hard limit keeps it
@@ -22,8 +23,9 @@ CONVENTIONS_LIMIT = 2000
 
 # Files the agents may read but never change. AGENTS.md is delivered to every agent as
 # instructions, so a single poisoned line there would reach all of them. log.md is written by
-# the server only, so it stays a trustworthy record of what changed.
-READ_ONLY_FILES = frozenset({CONSTITUTION_FILE, CHANGE_LOG_FILE})
+# the server only, so it stays a trustworthy record of what changed. maintenance.md is the
+# maintenance checklist that later agents follow, so a changed copy would mislead every run.
+READ_ONLY_FILES = frozenset({CONSTITUTION_FILE, CHANGE_LOG_FILE, MAINTENANCE_FILE})
 
 # Flat vault: plain kebab-case file names, no folders. Example: "00-me.md", "clean-code.md".
 _FILE_NAME_PATTERN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\.md")

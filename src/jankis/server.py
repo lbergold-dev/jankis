@@ -15,7 +15,14 @@ from jankis import agent_texts
 from jankis.auth import create_auth_provider
 from jankis.config import LOCALHOST, ConfigError, Settings, load_settings
 from jankis.graph import build_map, build_toc
-from jankis.guards import CONSTITUTION_FILE, GuardError, short_note_name
+from jankis.guards import (
+    CONSTITUTION_FILE,
+    CONVENTIONS_FILE,
+    CONVENTIONS_LIMIT,
+    GuardError,
+    note_file_name,
+    short_note_name,
+)
 from jankis.markdown import Relation
 from jankis.vault import Vault, VaultError
 
@@ -50,6 +57,7 @@ def create_server(settings: Settings) -> FastMCP:
     """Build the MCP server. Login is only active in server mode."""
     vault = Vault(settings.vault_path)
     instructions = load_instructions(settings.vault_path)
+    vault.write_maintenance_note(agent_texts.MAINTENANCE_SUMMARY, agent_texts.MAINTENANCE)
     auth = create_auth_provider(settings.github) if settings.github else None
 
     server = FastMCP(name=SERVER_NAME, instructions=instructions, auth=auth)
@@ -91,7 +99,17 @@ def _register_read_tools(server: FastMCP, vault: Vault) -> None:
     def read_section(note: NoteName, heading: Heading) -> str:
         with _agent_friendly_errors():
             section = vault.read_section(note, heading)
-        return f"hash: {section.hash}\n\n{section.body}"
+        return f"hash: {section.hash}\n{_size_line(vault, note)}\n{section.body}"
+
+
+def _size_line(vault: Vault, note: str) -> str:
+    """For conventions only: how full it is, so the agent sees its room before changing a rule.
+    Models count characters badly, so the server tells them."""
+    if note_file_name(note) != CONVENTIONS_FILE:
+        return ""
+    return (
+        f"size: conventions has {vault.note_length(note):,} of {CONVENTIONS_LIMIT:,} characters\n"
+    )
 
 
 def _register_write_tools(server: FastMCP, vault: Vault) -> None:

@@ -18,6 +18,7 @@ summary: Rules for organizing the knowledge base (relation types, naming, splitt
   in 00-me usually at about 4 to 7 facts. Decide by context. Big topics get a hub note.
 
 ## Changing a rule
-- Improve or merge rules instead of adding; keep this note short.
+- The server rejects this note beyond 2,000 characters. So improve or merge rules instead of
+  adding; keep this note short.
 - A changed rule applies from now on. Do not rewrite other notes for it in a normal
   conversation; the maintenance run aligns them.

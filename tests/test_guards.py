@@ -49,7 +49,7 @@ def test_symlink_pointing_outside_the_vault_is_rejected(tmp_path: Path) -> None:
         resolve_vault_file(vault, "innocent.md")
 
 
-@pytest.mark.parametrize("file_name", ["AGENTS.md", "log.md"])
+@pytest.mark.parametrize("file_name", ["AGENTS.md", "log.md", "maintenance.md"])
 def test_read_only_files_cannot_be_changed(file_name: str) -> None:
     with pytest.raises(GuardError, match="read-only"):
         ensure_writable(file_name)
@@ -119,7 +119,7 @@ def test_note_names_work_with_and_without_md(tmp_path: Path, name: str) -> None:
     assert resolve_vault_file(tmp_path, name) == (tmp_path / "coding.md").resolve()
 
 
-@pytest.mark.parametrize("name", ["AGENTS", "log"])
+@pytest.mark.parametrize("name", ["AGENTS", "log", "maintenance"])
 def test_short_names_cannot_bypass_the_read_only_protection(name: str) -> None:
     with pytest.raises(GuardError, match="read-only"):
         ensure_writable(name)

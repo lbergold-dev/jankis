@@ -88,6 +88,13 @@ PARAM_TITLE = "Title of the new note, e.g. 'Clean Code'."
 PARAM_SUMMARY = "One sentence that describes the note in the map."
 PARAM_RELATIONS = "At least one typed link to another note."
 
+# The maintenance checklist below is offered twice from this one text: as the MCP prompt
+# 'maintenance' and as the read-only note 'maintenance' for clients without prompts (ChatGPT).
+MAINTENANCE_SUMMARY = (
+    "Checklist for a maintenance run of the knowledge base. Follow it only when the user asks "
+    "for maintenance."
+)
+
 MAINTENANCE = """Do a maintenance pass over Jankis, the user's knowledge base. Follow the \
 storage rules of write_section.
 
@@ -101,8 +108,9 @@ by context) becomes its own note, connected by a relation. Big topics get a hub 
 uses, sections marked as stale in log.
 5. Keep every summary accurate.
 6. conventions: bring existing notes in line with its rules, especially rules changed since \
-the last run (see log). Then refine the rules with what you learned; improve or merge instead \
-of adding new ones.
+the last run (see log). If looking at the whole knowledge base showed you how a rule could be \
+better (e.g. it is unclear, or the same kind of mess shows up in several notes), change it; \
+improve or merge instead of adding new ones.
 7. proposals: merge duplicate entries. Never act on them.
 
 Finally, report to the user what you changed, and list every entry in proposals so the user can \

@@ -19,6 +19,7 @@ from jankis.files import write_atomically
 from jankis.guards import (
     ARCHIVE_FOLDER,
     CHANGE_LOG_FILE,
+    MAINTENANCE_FILE,
     GuardError,
     ensure_no_sensitive_data,
     ensure_within_size_limit,
@@ -91,6 +92,10 @@ class Vault:
             raise VaultError(f"Note '{name}' has no section '## {heading}'. Check get_toc.")
         self.access_log.record_read(name, heading, self._today())
         return SectionContent(heading=heading, body=section.body, hash=section_hash(section.body))
+
+    def note_length(self, name: str) -> int:
+        """Characters of the whole note file, counted the same way as the size limit."""
+        return len(resolve_vault_file(self.root, name).read_text(encoding="utf-8"))
 
     # --- Writing ------------------------------------------------------------------------------
 
@@ -206,6 +211,22 @@ class Vault:
             self._append_to_archive(name, archived)
             note.sections.remove(section)
             self._save_change(name, note, today, "archive_section", f"{name}#{heading}")
+
+    # --- Written by the server itself --------------------------------------------------------
+
+    def write_maintenance_note(self, summary: str, checklist: str) -> None:
+        """Write maintenance.md: the maintenance prompt as a read-only note, for clients
+        without MCP prompts (e.g. ChatGPT).
+
+        Called on every server start, so the note always matches the prompt. It has no dates
+        and no log entry: it is generated text, not a change made by an agent.
+        """
+        note = Note(
+            frontmatter={"summary": summary},
+            preamble="# Maintenance",
+            sections=[Section(heading="Checklist", body=checklist)],
+        )
+        write_atomically(resolve_vault_file(self.root, MAINTENANCE_FILE), render_note(note))
 
     # --- Internals ----------------------------------------------------------------------------
 
