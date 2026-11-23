@@ -136,9 +136,7 @@ def test_unknown_mode_is_rejected(clean_env: Path, monkeypatch: pytest.MonkeyPat
         load_settings(clean_env)
 
 
-def test_missing_vault_path_is_rejected(
-    clean_env: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_missing_vault_path_is_rejected(clean_env: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("VAULT_PATH")
     with pytest.raises(ConfigError, match="VAULT_PATH"):
         load_settings(clean_env)

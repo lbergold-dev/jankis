@@ -75,7 +75,11 @@ def test_tool_schemas_have_no_nullable_or_referenced_types(server: FastMCP) -> N
 
 def test_write_tools_return_the_confirmation_line(server: FastMCP) -> None:
     created = call(
-        server, "create_note", note="coding.md", title="Coding", summary="Hub",
+        server,
+        "create_note",
+        note="coding.md",
+        title="Coding",
+        summary="Hub",
         relations=[{"kind": "belongs_to", "target": "00-me"}],
     )
     assert "confirmation: 🧠 Saved to coding" in created

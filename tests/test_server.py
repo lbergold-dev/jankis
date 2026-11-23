@@ -64,16 +64,28 @@ def test_storage_rules_are_part_of_the_write_tool(server: FastMCP) -> None:
 
 def test_create_write_read_and_archive(server: FastMCP) -> None:
     relations = [{"kind": "part_of", "target": "coding"}]
-    call(server, "create_note", note="python.md", title="Python", summary="Python prefs",
-         relations=relations)
+    call(
+        server,
+        "create_note",
+        note="python.md",
+        title="Python",
+        summary="Python prefs",
+        relations=relations,
+    )
     call(server, "write_section", note="python.md", heading="Tooling", content="- Uses uv")
 
     assert "python | Python prefs | part_of → coding ⚠ missing" in call(server, "get_graph")
     assert "- Tooling: - Uses uv" in call(server, "get_toc", note="python.md")
 
     section = call(server, "read_section", note="python.md", heading="Tooling")
-    updated = call(server, "write_section", note="python.md", heading="Tooling",
-                   content="- Uses uv\n- Uses ruff", expected_hash=hash_from(section))
+    updated = call(
+        server,
+        "write_section",
+        note="python.md",
+        heading="Tooling",
+        content="- Uses uv\n- Uses ruff",
+        expected_hash=hash_from(section),
+    )
     assert "- Uses ruff" in updated
 
     call(server, "archive", note="python.md", heading="Tooling", expected_hash=hash_from(updated))
@@ -81,8 +93,14 @@ def test_create_write_read_and_archive(server: FastMCP) -> None:
 
 
 def test_summary_can_be_updated(server: FastMCP) -> None:
-    call(server, "create_note", note="java.md", title="Java", summary="Old",
-         relations=[{"kind": "part_of", "target": "coding"}])
+    call(
+        server,
+        "create_note",
+        note="java.md",
+        title="Java",
+        summary="Old",
+        relations=[{"kind": "part_of", "target": "coding"}],
+    )
     call(server, "update_summary", note="java.md", summary="No longer used")
     assert "java | No longer used" in call(server, "get_graph")
 
@@ -107,23 +125,48 @@ def test_errors_are_clear_tool_errors(
 
 
 def test_secret_is_rejected_without_being_echoed(server: FastMCP) -> None:
-    call(server, "create_note", note="wifi.md", title="Wifi", summary="Home network",
-         relations=[{"kind": "part_of", "target": "home"}])
+    call(
+        server,
+        "create_note",
+        note="wifi.md",
+        title="Wifi",
+        summary="Home network",
+        relations=[{"kind": "part_of", "target": "home"}],
+    )
     with pytest.raises(ToolError) as error:
-        call(server, "write_section", note="wifi.md", heading="Access",
-             content="- password: hunter2")
+        call(
+            server, "write_section", note="wifi.md", heading="Access", content="- password: hunter2"
+        )
     assert "hunter2" not in str(error.value)
 
 
 def test_outdated_hash_is_rejected(server: FastMCP) -> None:
-    call(server, "create_note", note="a.md", title="A", summary="A",
-         relations=[{"kind": "relates_to", "target": "b"}])
+    call(
+        server,
+        "create_note",
+        note="a.md",
+        title="A",
+        summary="A",
+        relations=[{"kind": "relates_to", "target": "b"}],
+    )
     first = call(server, "write_section", note="a.md", heading="S", content="- one")
-    call(server, "write_section", note="a.md", heading="S", content="- two",
-         expected_hash=hash_from(first))
+    call(
+        server,
+        "write_section",
+        note="a.md",
+        heading="S",
+        content="- two",
+        expected_hash=hash_from(first),
+    )
     with pytest.raises(ToolError, match="changed since you read it"):
-        call(server, "write_section", note="a.md", heading="S", content="- three",
-             expected_hash=hash_from(first))
+        call(
+            server,
+            "write_section",
+            note="a.md",
+            heading="S",
+            content="- three",
+            expected_hash=hash_from(first),
+        )
 
 
 # --- Server mode over HTTP: no entry without a valid login --------------------------------------
@@ -164,8 +207,14 @@ def test_http_request_with_fake_token_is_rejected(http_client: TestClient) -> No
 
 
 def test_tools_accept_note_names_as_shown_in_the_map(server: FastMCP) -> None:
-    call(server, "create_note", note="coding", title="Coding", summary="Hub",
-         relations=[{"kind": "belongs_to", "target": "00-me"}])
+    call(
+        server,
+        "create_note",
+        note="coding",
+        title="Coding",
+        summary="Hub",
+        relations=[{"kind": "belongs_to", "target": "00-me"}],
+    )
     call(server, "write_section", note="coding", heading="Style", content="- Clean code")
     assert "Clean code" in call(server, "read_section", note="coding", heading="Style")
     assert "coding: Hub" in call(server, "get_toc", note="coding.md")

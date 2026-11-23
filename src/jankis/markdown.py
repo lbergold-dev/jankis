@@ -115,7 +115,7 @@ def _split_frontmatter(text: str) -> tuple[dict[str, str], str]:
     loaded = yaml.safe_load(match.group(1)) or {}
     # YAML turns "2026-11-21" into a date object; we keep every value as plain text.
     frontmatter = {str(key): str(value) for key, value in loaded.items()}
-    return frontmatter, text[match.end():]
+    return frontmatter, text[match.end() :]
 
 
 def _clean_block(text: str) -> str:
