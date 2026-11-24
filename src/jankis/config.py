@@ -48,6 +48,7 @@ class Settings:
     vault_path: Path
     github: GitHubAuthSettings | None
     stale_after_days: int = DEFAULT_STALE_AFTER_DAYS
+    git_backup: bool = False
 
 
 def load_settings(env_file: Path | None = None) -> Settings:
@@ -65,6 +66,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         vault_path=vault_path,
         github=github,
         stale_after_days=_read_stale_after_days(),
+        git_backup=_read_git_backup(),
     )
 
 
@@ -88,6 +90,14 @@ def _read_stale_after_days() -> int:
     if not value.isdigit() or int(value) == 0:
         raise ConfigError(f"STALE_AFTER_DAYS must be a number of at least 1, got '{value}'")
     return int(value)
+
+
+def _read_git_backup() -> bool:
+    """Off unless switched on, so nothing is ever uploaded by accident."""
+    value = os.getenv("GIT_BACKUP", "off").strip().lower()
+    if value not in ("on", "off"):
+        raise ConfigError(f"GIT_BACKUP must be 'on' or 'off', got '{value}'")
+    return value == "on"
 
 
 def _read_vault_path() -> Path:

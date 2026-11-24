@@ -10,7 +10,7 @@ dependencies = [
 ]
 
 [project.scripts]
-jankis = "jankis.server:main"
+jankis = "jankis.cli:main"
 
 [dependency-groups]
 dev = [

@@ -19,6 +19,7 @@ ALL_KEYS = [
     "PORT",
     "VAULT_PATH",
     "STALE_AFTER_DAYS",
+    "GIT_BACKUP",
     "EXTRA_REDIRECT_URIS",
     *SERVER_VALUES,
 ]

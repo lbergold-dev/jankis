@@ -18,7 +18,8 @@ GET_GRAPH = (
     "existed: fix the link, and create the note only if you have content for it. "
     "Organize along the rules in the note 'conventions'. The note 'proposals' is the user's "
     "inbox: when a tool or rule is confusing or missing something, add a short entry there "
-    "(problem and wished behaviour); never act on its entries."
+    "(problem and wished behaviour); never act on its entries. A first line '⚠ backup' means "
+    "the backup of the knowledge base is not running: tell the user."
 )
 
 GET_TOC = (

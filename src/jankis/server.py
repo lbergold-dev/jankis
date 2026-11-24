@@ -3,6 +3,7 @@
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -13,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from jankis import agent_texts
 from jankis.auth import create_auth_provider
+from jankis.backup import backup_warning
 from jankis.config import LOCALHOST, ConfigError, Settings, load_settings
 from jankis.graph import build_map, build_toc
 from jankis.guards import (
@@ -62,7 +64,7 @@ def create_server(settings: Settings, vault: Vault | None = None) -> FastMCP:
     auth = create_auth_provider(settings.github) if settings.github else None
 
     server = FastMCP(name=SERVER_NAME, instructions=instructions, auth=auth)
-    _register_read_tools(server, vault)
+    _register_read_tools(server, vault, settings.git_backup)
     _register_write_tools(server, vault)
     _register_prompts(server, vault)
     return server
@@ -85,11 +87,13 @@ def _agent_friendly_errors() -> Iterator[None]:
         raise ToolError(str(error)) from error
 
 
-def _register_read_tools(server: FastMCP, vault: Vault) -> None:
+def _register_read_tools(server: FastMCP, vault: Vault, git_backup: bool) -> None:
     @server.tool(description=agent_texts.GET_GRAPH, annotations=_READ_ONLY)
     def get_graph() -> str:
         with _agent_friendly_errors():
-            return build_map(vault)
+            graph = build_map(vault)
+        warning = backup_warning(vault.root, datetime.now()) if git_backup else ""
+        return f"{warning}\n{graph}" if warning else graph
 
     @server.tool(description=agent_texts.GET_TOC, annotations=_READ_ONLY)
     def get_toc(note: NoteName) -> str:
