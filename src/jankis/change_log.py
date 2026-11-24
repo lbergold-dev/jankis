@@ -14,6 +14,7 @@ from pathlib import Path
 from jankis.files import write_atomically
 from jankis.markdown import Note, Section, parse_note, render_note
 
+REPORT_HEADING = "Maintenance report"
 CHANGE_LOG_SUMMARY = (
     "Automatic history of all changes to the knowledge base, grouped by day (newest first)"
 )
@@ -39,6 +40,20 @@ class ChangeLog:
         entry = f"- {operation} {target}"
         section.body = f"{section.body}\n{entry}" if section.body else entry
         note.frontmatter["updated"] = heading
+        write_atomically(self._path, render_note(note))
+
+    def write_report(self, report: str, day: date) -> None:
+        """Replace the report of the daily cleanup. An unchanged report is not written again,
+        so a quiet day leaves no trace in Git. Callers hold the vault's write lock."""
+        note = self._load()
+        section = note.find_section(REPORT_HEADING)
+        if section is None:
+            section = Section(heading=REPORT_HEADING, body="")
+            note.sections.append(section)
+        if section.body == report:
+            return
+        section.body = report
+        note.frontmatter["updated"] = day.isoformat()
         write_atomically(self._path, render_note(note))
 
     def _load(self) -> Note:

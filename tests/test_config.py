@@ -14,7 +14,14 @@ SERVER_VALUES = {
     "JWT_SIGNING_KEY": "key",
     "ALLOWED_CLIENTS": "claude",
 }
-ALL_KEYS = ["MODE", "PORT", "VAULT_PATH", "EXTRA_REDIRECT_URIS", *SERVER_VALUES]
+ALL_KEYS = [
+    "MODE",
+    "PORT",
+    "VAULT_PATH",
+    "STALE_AFTER_DAYS",
+    "EXTRA_REDIRECT_URIS",
+    *SERVER_VALUES,
+]
 CLAUDE_CALLBACK = "https://claude.ai/api/mcp/auth_callback"
 
 
@@ -35,6 +42,7 @@ def test_defaults_to_local_mode_without_login(clean_env: Path) -> None:
     assert settings.port == 8000
     assert settings.vault_path.name == "vault"
     assert settings.github is None
+    assert settings.stale_after_days == 120
 
 
 def test_server_mode_reads_github_settings(
@@ -147,4 +155,18 @@ def test_vault_path_must_exist(
 ) -> None:
     monkeypatch.setenv("VAULT_PATH", str(tmp_path / "does-not-exist"))
     with pytest.raises(ConfigError, match="existing folder"):
+        load_settings(clean_env)
+
+
+def test_stale_after_days_can_be_changed(clean_env: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("STALE_AFTER_DAYS", "30")
+    assert load_settings(clean_env).stale_after_days == 30
+
+
+@pytest.mark.parametrize("value", ["0", "-5", "soon"])
+def test_bad_stale_after_days_is_rejected(
+    clean_env: Path, monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    monkeypatch.setenv("STALE_AFTER_DAYS", value)
+    with pytest.raises(ConfigError, match="STALE_AFTER_DAYS"):
         load_settings(clean_env)

@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 from jankis.clients import CLIENT_PRESETS, redirect_uri_patterns
 
 LOCALHOST = "127.0.0.1"
+DEFAULT_STALE_AFTER_DAYS = 120
 _LOOPBACK_HOSTS = {"localhost", "127.0.0.1"}
 
 
@@ -46,6 +47,7 @@ class Settings:
     port: int
     vault_path: Path
     github: GitHubAuthSettings | None
+    stale_after_days: int = DEFAULT_STALE_AFTER_DAYS
 
 
 def load_settings(env_file: Path | None = None) -> Settings:
@@ -57,7 +59,13 @@ def load_settings(env_file: Path | None = None) -> Settings:
     vault_path = _read_vault_path()
     github = _read_github_settings() if mode is Mode.SERVER else None
 
-    return Settings(mode=mode, port=port, vault_path=vault_path, github=github)
+    return Settings(
+        mode=mode,
+        port=port,
+        vault_path=vault_path,
+        github=github,
+        stale_after_days=_read_stale_after_days(),
+    )
 
 
 def _read_mode() -> Mode:
@@ -72,6 +80,13 @@ def _read_port() -> int:
     value = os.getenv("PORT", "8000")
     if not value.isdigit():
         raise ConfigError(f"PORT must be a number, got '{value}'")
+    return int(value)
+
+
+def _read_stale_after_days() -> int:
+    value = os.getenv("STALE_AFTER_DAYS", str(DEFAULT_STALE_AFTER_DAYS))
+    if not value.isdigit() or int(value) == 0:
+        raise ConfigError(f"STALE_AFTER_DAYS must be a number of at least 1, got '{value}'")
     return int(value)
 
 

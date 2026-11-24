@@ -105,7 +105,8 @@ user wins.
 3. Cell division: a section with its own topic (in 00-me usually at about 4 to 7 facts; decide \
 by context) becomes its own note, connected by a relation. Big topics get a hub note.
 4. Archive what is finished or dropped: missions past their end, things the user no longer \
-uses, sections marked as stale in log.
+uses. Read 'Maintenance report' in log: it lists sections nobody has used for long (archive \
+them only if they are really outdated) and invalid [expires] dates (fix them).
 5. Keep every summary accurate.
 6. conventions: bring existing notes in line with its rules, especially rules changed since \
 the last run (see log). If looking at the whole knowledge base showed you how a rule could be \

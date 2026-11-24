@@ -23,6 +23,7 @@ from jankis.guards import (
     note_file_name,
     short_note_name,
 )
+from jankis.maintenance import start_daily_cleanup
 from jankis.markdown import Relation
 from jankis.vault import Vault, VaultError
 
@@ -53,9 +54,9 @@ Summary = Annotated[str, Field(description=agent_texts.PARAM_SUMMARY)]
 Relations = Annotated[list[RelationInput], Field(description=agent_texts.PARAM_RELATIONS)]
 
 
-def create_server(settings: Settings) -> FastMCP:
+def create_server(settings: Settings, vault: Vault | None = None) -> FastMCP:
     """Build the MCP server. Login is only active in server mode."""
-    vault = Vault(settings.vault_path)
+    vault = vault or Vault(settings.vault_path)
     instructions = load_instructions(settings.vault_path)
     vault.write_maintenance_note(agent_texts.MAINTENANCE_SUMMARY, agent_texts.MAINTENANCE)
     auth = create_auth_provider(settings.github) if settings.github else None
@@ -63,7 +64,7 @@ def create_server(settings: Settings) -> FastMCP:
     server = FastMCP(name=SERVER_NAME, instructions=instructions, auth=auth)
     _register_read_tools(server, vault)
     _register_write_tools(server, vault)
-    _register_prompts(server)
+    _register_prompts(server, vault)
     return server
 
 
@@ -163,9 +164,10 @@ def confirmation(action: str, note: str, heading: str = "") -> str:
     return f"confirmation: 🧠 {action} {target}"
 
 
-def _register_prompts(server: FastMCP) -> None:
+def _register_prompts(server: FastMCP, vault: Vault) -> None:
     @server.prompt(name="maintenance", description="Clean up and reorganize the knowledge base.")
     def maintenance() -> str:
+        vault.access_log.pause()
         return agent_texts.MAINTENANCE
 
 
@@ -173,7 +175,10 @@ def main() -> None:
     """Start the server. It always listens on localhost only; Tailscale Funnel exposes it."""
     _show_jankis_log_messages()
     settings = load_settings()
-    server = create_server(settings)
+    vault = Vault(settings.vault_path)
+    server = create_server(settings, vault)
+    # The same vault object, so the cleanup shares its write lock with the tools.
+    start_daily_cleanup(vault, settings.stale_after_days)
     print(f"Starting {SERVER_NAME} in {settings.mode} mode on {LOCALHOST}:{settings.port}")
     server.run(transport="http", host=LOCALHOST, port=settings.port)
 

@@ -14,6 +14,8 @@ from pathlib import Path
 CONSTITUTION_FILE = "AGENTS.md"
 CHANGE_LOG_FILE = "log.md"
 CONVENTIONS_FILE = "conventions.md"
+PROPOSALS_FILE = "proposals.md"
+PROFILE_FILE = "00-me.md"
 MAINTENANCE_FILE = "maintenance.md"
 ARCHIVE_FOLDER = "_archive"
 
@@ -26,6 +28,9 @@ CONVENTIONS_LIMIT = 2000
 # the server only, so it stays a trustworthy record of what changed. maintenance.md is the
 # maintenance checklist that later agents follow, so a changed copy would mislead every run.
 READ_ONLY_FILES = frozenset({CONSTITUTION_FILE, CHANGE_LOG_FILE, MAINTENANCE_FILE})
+
+# Files about the knowledge base itself, not about the user. The daily cleanup skips them.
+SYSTEM_FILES = READ_ONLY_FILES | {CONVENTIONS_FILE, PROPOSALS_FILE}
 
 # Flat vault: plain kebab-case file names, no folders. Example: "00-me.md", "clean-code.md".
 _FILE_NAME_PATTERN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\.md")

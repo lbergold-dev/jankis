@@ -37,6 +37,7 @@ from jankis.markdown import (
     parse_note,
     render_note,
     section_hash,
+    split_expired,
 )
 
 _RELATION_KIND_PATTERN = re.compile(r"[a-z][a-z0-9_]*")
@@ -68,6 +69,9 @@ class Vault:
         self.access_log = AccessLog(self.root / ACCESS_LOG_FILE)
         self._change_log = ChangeLog(self.root / CHANGE_LOG_FILE)
 
+    def today(self) -> date:
+        return self._today()
+
     # --- Reading ------------------------------------------------------------------------------
 
     def note_names(self) -> list[str]:
@@ -90,6 +94,8 @@ class Vault:
         section = self.read_note(name).find_section(heading)
         if section is None:
             raise VaultError(f"Note '{name}' has no section '## {heading}'. Check get_toc.")
+        if name == MAINTENANCE_FILE:
+            self.access_log.pause()
         self.access_log.record_read(name, heading, self._today())
         return SectionContent(heading=heading, body=section.body, hash=section_hash(section.body))
 
@@ -212,7 +218,33 @@ class Vault:
             note.sections.remove(section)
             self._save_change(name, note, today, "archive_section", f"{name}#{heading}")
 
+    def archive_expired(self, name: str) -> None:
+        """Move all expired facts of a note into the archive (daily cleanup, no agent involved).
+
+        A section that becomes empty is removed.
+        """
+        with self._write_lock:
+            note = self.read_note(name)
+            today = self._today()
+            for section in list(note.sections):
+                kept, expired = split_expired(section.body, today)
+                if not expired:
+                    continue
+                heading = section.heading
+                self._append_to_archive(
+                    name, f"## {heading} (expired {today.isoformat()})\n{expired}"
+                )
+                section.body = kept
+                if not kept and heading != GRAPH_CONNECTIONS:
+                    note.sections.remove(section)
+                self._save_change(name, note, today, "archive_expired", f"{name}#{heading}")
+
     # --- Written by the server itself --------------------------------------------------------
+
+    def write_report(self, report: str) -> None:
+        """Replace the report of the daily cleanup in log.md."""
+        with self._write_lock:
+            self._change_log.write_report(report, self._today())
 
     def write_maintenance_note(self, summary: str, checklist: str) -> None:
         """Write maintenance.md: the maintenance prompt as a read-only note, for clients

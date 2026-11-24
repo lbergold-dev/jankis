@@ -33,6 +33,9 @@ _SECTION_HEADING_PATTERN = re.compile(r"^## (.+?)\s*$")
 _RELATION_PATTERN = re.compile(r"^\s*-\s*([a-z][a-z0-9_]*)::\s*\[\[([^\]]+)\]\]\s*$")
 _FACT_LINE_PATTERN = re.compile(r"^\s*- ")
 _ADDED_TAG = "[added:"
+_ADDED_DATE_PATTERN = re.compile(r"\[added:\s*([^\]]*)\]")
+_EXPIRY_DATE_PATTERN = re.compile(r"\[expires:\s*([^\]]*)\]")
+_ISO_DATE_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}")
 _FIRST_LINE_MAX_LENGTH = 80
 _HASH_LENGTH = 12
 
@@ -180,3 +183,76 @@ def add_missing_dates(body: str, today: date) -> str:
 def contains_section_heading(text: str) -> bool:
     """True if the text would start a new `##` section when inserted into a note."""
     return any(_SECTION_HEADING_PATTERN.match(line) for line in text.splitlines())
+
+
+# --- Dates of facts (used by the daily cleanup) -----------------------------------------------
+
+
+def parse_date(text: str) -> date | None:
+    """A date like '2026-11-21', or None if the text is not a real date in this form."""
+    text = text.strip()
+    if not _ISO_DATE_PATTERN.fullmatch(text):
+        return None
+    try:
+        return date.fromisoformat(text)
+    except ValueError:  # right form, but no real date, e.g. 2027-13-40
+        return None
+
+
+def newest_added_date(body: str) -> date | None:
+    """When the newest fact of a section was added."""
+    dates = [parse_date(text) for text in _ADDED_DATE_PATTERN.findall(body)]
+    return max((day for day in dates if day), default=None)
+
+
+def has_invalid_expiry_date(body: str) -> bool:
+    return any(parse_date(text) is None for text in _EXPIRY_DATE_PATTERN.findall(body))
+
+
+def split_expired(body: str, today: date) -> tuple[str, str]:
+    """Split a section into (text to keep, expired facts).
+
+    A fact is expired the day after its `[expires]` date. Lines indented below a fact belong to
+    it and go with it. A fact with an invalid date is kept.
+    """
+    lines = body.splitlines()
+    expired: set[int] = set()
+    for position, line in enumerate(lines):
+        if _is_expired(line, today):
+            start = _fact_start(lines, position)
+            expired.update(range(start, _fact_end(lines, start)))
+
+    kept_lines = [line for position, line in enumerate(lines) if position not in expired]
+    expired_lines = [lines[position] for position in sorted(expired)]
+    return _clean_block("\n".join(kept_lines)), "\n".join(expired_lines)
+
+
+def _is_expired(line: str, today: date) -> bool:
+    dates = [parse_date(text) for text in _EXPIRY_DATE_PATTERN.findall(line)]
+    return any(dates) and all(day < today for day in dates if day)
+
+
+def _fact_start(lines: list[str], position: int) -> int:
+    """The list line a line belongs to: itself, or the fact it is indented below."""
+    if _FACT_LINE_PATTERN.match(lines[position]):
+        return position
+    for above in range(position - 1, -1, -1):
+        if not lines[above].strip():
+            break
+        if _FACT_LINE_PATTERN.match(lines[above]) and _indent(lines[above]) < _indent(
+            lines[position]
+        ):
+            return above
+    return position
+
+
+def _fact_end(lines: list[str], start: int) -> int:
+    """The first line after a fact and everything indented below it."""
+    end = start + 1
+    while end < len(lines) and lines[end].strip() and _indent(lines[end]) > _indent(lines[start]):
+        end += 1
+    return end
+
+
+def _indent(line: str) -> int:
+    return len(line) - len(line.lstrip())
