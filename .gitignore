@@ -1,8 +1,10 @@
 # Local planning notes
 *.local.md
 
-# Secrets
+# Secrets (also copies like .env.bak), but not the template
 .env
+.env.*
+!.env.example
 
 # Python
 venv/
