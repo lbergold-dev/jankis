@@ -16,6 +16,7 @@ summary: Rules for organizing the knowledge base (relation types, naming, splitt
 - Flat kebab-case names in English; headings name the topic, not a date.
 - A section becomes its own note when it has its own topic that other notes could link to;
   in 00-me usually at about 4 to 7 facts. Decide by context. Big topics get a hub note.
+- Relations link whole notes ([[coding]]), never a section ([[coding#Python]]).
 
 ## Changing a rule
 - The server rejects this note beyond 2,000 characters. So improve or merge rules instead of

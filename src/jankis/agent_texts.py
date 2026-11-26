@@ -51,7 +51,7 @@ How: facts are list lines in English (names and domain terms may stay in their l
 the user stated them, without added details. Update an existing fact instead of adding a \
 similar one; if it is already stored with the same meaning, do not write at all. Personal \
 basics go to 00-me, missions to 01-current-missions, topics to their hub note. The server adds \
-[added: date]. Relations live in the section 'Graph connections' as '- kind:: [[target]]'; \
+[added: date]. Relations live in the section 'Graph connections' as '- kind:: [[note]]'; \
 change them like any other section.
 
 Then end your answer with one line: the confirmation from the result, a colon and what you \
