@@ -1,2 +1,5 @@
 # Temporary files of safe saving, gone after milliseconds
 .*.tmp
+
+# Obsidian settings of each computer, never part of the knowledge base
+.obsidian/
