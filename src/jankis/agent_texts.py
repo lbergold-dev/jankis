@@ -7,6 +7,9 @@ the other write tools refer to them. Each description stays under 2,048 characte
 Claude Code cuts longer ones (checked by a test).
 """
 
+# Claude Code cuts tool descriptions and server instructions (AGENTS.md) after this many characters.
+CLIENT_TEXT_LIMIT = 2048
+
 GET_GRAPH = (
     "Map of the user's personal knowledge base: one line per note with its summary and typed "
     "relations. Call it once at the start of a task where the user's preferences, way of "

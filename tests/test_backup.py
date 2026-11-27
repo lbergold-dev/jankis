@@ -3,8 +3,6 @@
 Everything happens in throwaway folders; a bare local repository plays GitHub.
 """
 
-import os
-import subprocess
 import threading
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -12,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from git_helpers import git, isolate_git, make_remote, make_vault
 from jankis import cli, server
 from jankis.backup import BackupError, back_up, backup_warning
 from jankis.config import ConfigError, Mode, Settings, load_settings
@@ -23,36 +22,17 @@ NOW = datetime(2026, 11, 24, 14, 0)
 
 @pytest.fixture(autouse=True)
 def isolated_git(monkeypatch: pytest.MonkeyPatch) -> None:
-    """No settings, logins or repositories of the person running the tests."""
-    for name in [name for name in os.environ if name.startswith("GIT_")]:
-        monkeypatch.delenv(name)
-    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
-    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
-    for role in ("AUTHOR", "COMMITTER"):
-        monkeypatch.setenv(f"GIT_{role}_NAME", "Test")
-        monkeypatch.setenv(f"GIT_{role}_EMAIL", "test@example.com")
-
-
-def git(folder: Path, *arguments: str) -> str:
-    result = subprocess.run(
-        ["git", *arguments], cwd=folder, capture_output=True, text=True, check=True
-    )
-    return result.stdout.strip()
+    isolate_git(monkeypatch)
 
 
 @pytest.fixture
 def remote(tmp_path: Path) -> Path:
-    remote = tmp_path / "remote.git"
-    git(tmp_path, "init", "--quiet", "--bare", "--initial-branch=main", str(remote))
-    return remote
+    return make_remote(tmp_path)
 
 
 @pytest.fixture
 def vault(tmp_path: Path, remote: Path) -> Path:
-    vault = tmp_path / "vault"
-    git(tmp_path, "clone", "--quiet", str(remote), str(vault))
-    (vault / "AGENTS.md").write_text("# Rules\n")
-    return vault
+    return make_vault(tmp_path, remote)
 
 
 def messages(repository: Path) -> list[str]:

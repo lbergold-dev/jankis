@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from fastmcp import FastMCP
 
+from jankis.agent_texts import CLIENT_TEXT_LIMIT
 from jankis.config import Mode, Settings
 from jankis.guards import CONVENTIONS_LIMIT
 from jankis.server import create_server
@@ -16,8 +17,6 @@ TEMPLATE = Path(__file__).parent.parent / "vault-template"
 # The start notes of the template, plus maintenance, which the server writes on every start.
 FRESH_VAULT_NOTES = ("00-me", "01-current-missions", "conventions", "maintenance", "proposals")
 
-# Claude Code cuts server instructions and every tool description after this many characters.
-CLIENT_TEXT_LIMIT = 2048
 # OpenAI: the first 512 characters of the instructions should stand on their own.
 INSTRUCTIONS_CORE = 512
 

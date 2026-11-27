@@ -27,11 +27,7 @@ class BackupError(Exception):
 
 def back_up(vault_path: Path, now: datetime) -> str:
     """Commit what changed and push it. Returns a short message about what happened."""
-    if not (vault_path / ".git").is_dir():
-        raise BackupError(f"The vault is not a Git repository ({vault_path}).")
-    if _git(vault_path, "remote", "get-url", REMOTE).returncode != 0:
-        raise BackupError(f"The vault has no Git remote called '{REMOTE}'.")
-
+    check_repository(vault_path)
     committed = _commit_changes(vault_path, now)
     # Always push: this also delivers commits whose push failed in an earlier run. If the remote
     # has commits that are missing here, Git rejects the push and somebody has to look at it.
@@ -41,18 +37,39 @@ def back_up(vault_path: Path, now: datetime) -> str:
     return "Backed up the changes." if committed else "Nothing new to back up."
 
 
+def check_repository(vault_path: Path) -> None:
+    """Raise BackupError unless the vault is its own Git repository with the remote 'origin'."""
+    if not (vault_path / ".git").is_dir():
+        raise BackupError(f"The vault is not a Git repository ({vault_path}).")
+    if _git(vault_path, "remote", "get-url", REMOTE).returncode != 0:
+        raise BackupError(f"The vault has no Git remote called '{REMOTE}'.")
+
+
+def check_remote(vault_path: Path) -> None:
+    """Raise BackupError unless the remote can be reached, without ever asking for a password."""
+    check_repository(vault_path)
+    _require_success(_git(vault_path, "ls-remote", "--quiet", REMOTE), "ls-remote")
+
+
 def backup_warning(vault_path: Path, now: datetime) -> str:
     """A line for the map if the last successful backup is too long ago, otherwise empty."""
-    last_success = _last_success(vault_path)
-    if last_success is None:
-        return "⚠ backup: no successful backup yet"
-    if now - last_success <= WARN_AFTER:
+    problem = backup_problem(vault_path, now)
+    return f"⚠ backup: {problem}" if problem else ""
+
+
+def backup_problem(vault_path: Path, now: datetime) -> str:
+    """Why the backup looks broken, or empty if the last success is recent enough."""
+    success = last_success(vault_path)
+    if success is None:
+        return "no successful backup yet"
+    if now - success <= WARN_AFTER:
         return ""
-    days = (now - last_success).days
-    return f"⚠ backup: last success {last_success.date().isoformat()} ({days} days ago)"
+    days = (now - success).days
+    return f"last success {success.date().isoformat()} ({days} days ago)"
 
 
-def _last_success(vault_path: Path) -> datetime | None:
+def last_success(vault_path: Path) -> datetime | None:
+    """When the last backup succeeded, or None if there was none (or the record is unreadable)."""
     try:
         return datetime.fromisoformat((vault_path / _LAST_SUCCESS_FILE).read_text("utf-8"))
     except (OSError, ValueError):

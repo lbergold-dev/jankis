@@ -37,6 +37,8 @@ class GitHubAuthSettings:
     jwt_signing_key: str
     # Where a login result may be sent: patterns of the chosen client presets + extra exact URIs.
     allowed_redirect_uris: tuple[str, ...]
+    # The preset names from ALLOWED_CLIENTS, only to show them (jankis check).
+    allowed_clients: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -108,22 +110,23 @@ def _read_vault_path() -> Path:
 
 
 def _read_github_settings() -> GitHubAuthSettings:
+    client_names = _read_list("ALLOWED_CLIENTS", lowercase=True)
     return GitHubAuthSettings(
         public_url=_require("PUBLIC_URL", in_server_mode=True),
         client_id=_require("GITHUB_CLIENT_ID", in_server_mode=True),
         client_secret=_require("GITHUB_CLIENT_SECRET", in_server_mode=True),
         owner_github_id=_require("OWNER_GITHUB_ID", in_server_mode=True),
         jwt_signing_key=_require("JWT_SIGNING_KEY", in_server_mode=True),
-        allowed_redirect_uris=_read_allowed_redirect_uris(),
+        allowed_redirect_uris=_read_allowed_redirect_uris(client_names),
+        allowed_clients=tuple(client_names),
     )
 
 
-def _read_allowed_redirect_uris() -> tuple[str, ...]:
+def _read_allowed_redirect_uris(client_names: list[str]) -> tuple[str, ...]:
     """Client presets (ALLOWED_CLIENTS) plus exact extra URIs (EXTRA_REDIRECT_URIS).
 
     Never empty: FastMCP would treat a missing list as "every client may log in".
     """
-    client_names = _read_list("ALLOWED_CLIENTS", lowercase=True)
     unknown = [name for name in client_names if name not in CLIENT_PRESETS]
     if unknown:
         raise ConfigError(
