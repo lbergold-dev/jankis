@@ -16,4 +16,4 @@ git log -1 --format="Running: %h %s"
 echo "== Check, as the service user with the service's settings"
 systemd-run --quiet --pipe --wait --collect --uid=jankis --gid=jankis \
     --property=EnvironmentFile=/etc/jankis/jankis.env --working-directory=/var/lib/jankis \
-    /opt/jankis/.venv/bin/jankis check
+    /opt/jankis/.venv/bin/jankis check < /dev/null
