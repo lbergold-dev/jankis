@@ -120,10 +120,10 @@ sed -e 's/^Description=.*/Description=Jankis backup of the vault to GitHub/' \
 
 cat > /etc/systemd/system/jankis-backup.timer << 'UNIT'
 [Unit]
-Description=Jankis backup twice a day
+Description=Jankis backup every two hours
 
 [Timer]
-OnCalendar=*-*-* 06,18:00:00
+OnCalendar=*-*-* 00/2:00:00
 RandomizedDelaySec=10min
 Persistent=true
 

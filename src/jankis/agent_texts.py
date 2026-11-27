@@ -52,11 +52,14 @@ the user stated them, without added details. Update an existing fact instead of 
 similar one; if it is already stored with the same meaning, do not write at all. Personal \
 basics go to 00-me, missions to 01-current-missions, topics to their hub note. The server adds \
 [added: date]. Relations live in the section 'Graph connections' as '- kind:: [[note]]'; \
-change them like any other section.
+change them like any other section. If the fact clearly belongs to another note in the map, \
+read that note first and link it only if it really fits, with a type that says what the link \
+means (never related_to just to have a link).
 
-Then end your answer with one line: the confirmation from the result, a colon and what you \
-stored in at most 6 words, e.g. '🧠 Saved to coding#Python: uses uv for projects'. Several \
-changes: one such line each, one below the other."""
+Then the very last line of your answer, after all other text, is the confirmation from the \
+result, a colon and what you stored in at most 6 words, exactly in this form: '🧠 Saved to \
+coding#Python: uses uv for projects'. No other wording or formatting. Several changes: one such \
+line each, one below the other."""
 
 CREATE_NOTE = (
     "Create a new note when a topic outgrows its section (cell division): a flat kebab-case "
@@ -105,15 +108,18 @@ link; create the note only if you have content for it.
 user wins.
 3. Cell division: a section with its own topic (in 00-me usually at about 4 to 7 facts; decide \
 by context) becomes its own note, connected by a relation. Big topics get a hub note.
-4. Archive what is finished or dropped: missions past their end, things the user no longer \
+4. Missing relations: connect notes that clearly belong together but are not linked, and give \
+notes that nothing links to a fitting relation. Read both notes first; use a type that says \
+what the link means, never related_to just to have a link.
+5. Archive what is finished or dropped: missions past their end, things the user no longer \
 uses. Read 'Maintenance report' in log: it lists sections nobody has used for long (archive \
 them only if they are really outdated) and invalid [expires] dates (fix them).
-5. Keep every summary accurate.
-6. conventions: bring existing notes in line with its rules, especially rules changed since \
+6. Keep every summary accurate.
+7. conventions: bring existing notes in line with its rules, especially rules changed since \
 the last run (see log). If looking at the whole knowledge base showed you how a rule could be \
 better (e.g. it is unclear, or the same kind of mess shows up in several notes), change it; \
 improve or merge instead of adding new ones.
-7. proposals: merge duplicate entries. Never act on them.
+8. proposals: merge duplicate entries. Never act on them.
 
 Finally, report to the user what you changed, and list every entry in proposals so the user can \
 decide on it. Ask before archiving anything large."""
