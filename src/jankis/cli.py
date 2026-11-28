@@ -36,7 +36,8 @@ def main() -> None:
 def run_init(folder: Path) -> None:
     created = create_vault(folder)
     print(f"Created a vault in {folder.expanduser()}: {', '.join(created)}")
-    print(f"Next: set VAULT_PATH={folder.expanduser().resolve()} in your .env, then start jankis.")
+    print("Next: put this line into your .env, then start jankis:")
+    print(f"VAULT_PATH={folder.expanduser().resolve()}")
 
 
 def run_backup() -> None:

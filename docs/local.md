@@ -12,7 +12,7 @@ The steps work on macOS, Linux and Windows (tested so far on macOS).
 
 ## 1. Install
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/).
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/) (from source also Git).
 
 ```bash
 uv tool install jankis
@@ -40,8 +40,8 @@ The vault is a plain folder of Markdown notes. Create it with the start files:
 jankis init ~/jankis-vault
 ```
 
-It refuses a folder that already has content, so it never overwrites a vault. It prints the line
-`VAULT_PATH=...` that you need in the next step. The notes `log` and `maintenance` appear
+It refuses a folder that already has content, so it never overwrites a vault. Its last line is
+`VAULT_PATH=...` with the full path: copy it into your settings in the next step. The notes `log` and `maintenance` appear
 later: the server creates them when it starts.
 
 ## 3. Settings
@@ -122,8 +122,9 @@ every two hours, for example:
 - **Windows (Task Scheduler):**
   `schtasks /create /tn "Jankis backup" /sc hourly /mo 2 /tr "cmd /c cd /d %USERPROFILE%\.jankis && jankis backup"`
 
-If the last successful backup is more than two days old, Jankis tells your agents, and they tell
-you. `jankis check` shows the state too.
+Cron runs with a minimal `PATH`; if the backup cannot find `git` or `ssh`, put their full paths
+into the line or use a launchd job instead. If the last successful backup is more than two days
+old, Jankis tells your agents, and they tell you. `jankis check` shows the state too.
 
 These scheduler lines are not tested yet; corrections are welcome.
 
