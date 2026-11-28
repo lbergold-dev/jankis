@@ -1,2 +1,5 @@
 # Keep line endings as LF on every system, so notes and tests read the same text on Windows.
 * text=auto eol=lf
+
+# The logo kit is design material, not project code: keep it out of GitHub's language statistics.
+jankis-logo/** linguist-vendored
