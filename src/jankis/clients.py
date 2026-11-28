@@ -43,7 +43,7 @@ CLIENT_PRESETS: dict[str, ClientPreset] = {
     "claude-code": ClientPreset(
         description="Claude Code with its own MCP config (local callback)",
         redirect_uri_patterns=_LOOPBACK,
-        source="Claude Code docs: local OAuth callback, port configurable (not tested yet)",
+        source="Login test 2026-11-28 (CIMD, callback on localhost with a random port)",
     ),
     "chatgpt": ClientPreset(
         description="ChatGPT (stable redirect, or one per connector)",

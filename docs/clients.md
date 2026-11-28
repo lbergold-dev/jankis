@@ -16,7 +16,7 @@ server ("Allow"), then GitHub's login. Only your own GitHub account gets in.
 | ChatGPT (web, also with a free account) | `chatgpt` | tested |
 | Gemini app | `gemini` | tested, needs `@Jankis` in the chat |
 | Antigravity | `antigravity` | tested |
-| Claude Code with its own MCP config | `claude-code` | not tested |
+| Claude Code with its own MCP config | `claude-code` | tested |
 | Codex | `codex` | not tested |
 | VS Code / GitHub Copilot | `vscode` | not tested |
 | Cursor | `cursor` | not tested |
@@ -42,6 +42,11 @@ Gemini only, add:
 If the Jankis app is not available in this chat, remind me in one short line at the top of your response to type @Jankis.
 ```
 
+Gemini uses custom connectors reliably only when you call them with `@Jankis`. If another app
+behaves the same way (it only uses Jankis when you switch it on or mention it), use the same
+trick: add a line like the one above, with that app's way of switching Jankis on, so the agent
+reminds you in every new chat where Jankis could matter.
+
 Better wording found? A pull request to this file is welcome.
 
 ## What each app receives
@@ -61,36 +66,45 @@ app. The server instructions (your vault's `AGENTS.md`) are a bonus:
 
 ## Claude (web, desktop, mobile) — tested
 
-1. Customize > Connectors (on older versions: Settings > Connectors) > Add custom connector.
-   Name `Jankis`, URL: your server address, no OAuth details needed. The free plan allows one
-   custom connector.
-2. Connect, then confirm on your server's page and log in with GitHub.
-3. Personal instructions: your personal preferences in Claude's settings.
+Add the connector once in the web app at claude.ai; it then appears in the desktop and mobile
+apps of the same account too (their menus look slightly different).
 
-The connector is shared by all Claude apps of your account, including Claude Code when it uses
-claude.ai connectors. Claude shows the favicon of the domain (`ts.net`), not the Jankis logo.
+1. Plugins > Add > Add custom connector. Name `Jankis`, URL: your server address, no OAuth
+   details needed. The free plan allows one custom connector.
+2. Connect, then confirm on your server's page and log in with GitHub.
+3. Personal instructions: your profile in the bottom left corner > Settings > Your Claude >
+   Instructions.
+
+Claude Code can use this connector as well. Claude shows the favicon of the domain (`ts.net`),
+not the Jankis logo.
 
 ## ChatGPT — tested
 
-OpenAI moved these menus several times in 2026, so look for the words rather than the exact
-path:
+Steps from the web app at chatgpt.com; the mobile and desktop apps look slightly different. It
+worked with a free account in our test.
 
-1. Add a custom MCP server: in newer versions through Plugins ("Add custom MCP server"), in
-   older ones under Settings > Apps > Advanced settings > Developer mode, then "Create". Use
-   your server address and OAuth, then log in. It worked with a free account in our test.
-2. In a chat, make sure Jankis is switched on (+ menu).
-3. Personal instructions: Settings > Personalization > Custom instructions.
+1. Plugins > Add > Add custom MCP server. Enter a name (`Jankis`), a description, your server
+   address as URL, and keep OAuth as authentication (the default). You can also upload an icon,
+   e.g. `jankis-logo/png/jankis-mark-512.png` from this repository.
+2. Connect, then confirm on your server's page and log in with GitHub.
+3. Personal instructions: your profile in the bottom left corner > Settings > Personalization,
+   scroll down to Custom instructions > Edit.
 
+If ChatGPT does not use Jankis in a chat, check that the Jankis plugin is switched on there.
 ChatGPT hides most single tool calls in its interface; that is normal.
 
 ## Gemini app — tested
 
-1. On the web at gemini.google.com (not in the mobile app): Settings > Connected apps > Add a
-   custom app, paste your server address, Next, then log in. It needs a personal Google account
-   with Keep Activity on. Afterwards it works in the mobile app too.
-2. Start each chat that needs your knowledge with `@Jankis`. Gemini decides by itself whether to
-   use custom connectors otherwise, and in tests it mostly did not. No setting changes that.
-3. Personal instructions: Gemini's saved info / instructions, with the Gemini line above.
+Steps from the web app at gemini.google.com; the mobile app looks slightly different. Google's
+help says custom connectors need a personal Google account.
+
+1. More > Customize > Connectors > + Custom (top right). Enter your server address as the MCP
+   server URL, then log in.
+2. Personal instructions: the settings gear in the bottom left corner > Personal context > Add
+   personal context. Paste the text above together with the Gemini line.
+3. Start each chat that needs your knowledge with `@Jankis`. Gemini decides by itself whether
+   to use custom connectors otherwise, and in tests it mostly did not. No setting changes that;
+   the Gemini line makes it remind you.
 
 ## Antigravity — tested
 
@@ -105,20 +119,22 @@ ChatGPT hides most single tool calls in its interface; that is normal.
    ```
 
 2. Quit Antigravity completely (Cmd+Q) and start it again.
-3. Ask the agent in the chat to use Jankis; the login starts there and shows a code to paste back.
+3. Customizations > Installed (top right) > open the section MCP Servers: Jankis is listed
+   there. Log in from there; the login may show a code to paste back into Antigravity.
 4. Personal instructions: `~/.gemini/GEMINI.md`.
 
-The "MCP Tools" screen in its settings only allows or denies single tools; servers are added in
-the file above.
+## Claude Code with its own config — tested
 
-## Claude Code with its own config — not tested
+You only need this if you do not use the claude.ai connector in Claude Code already.
 
 ```bash
-claude mcp add --transport http jankis https://<server>.<tailnet>.ts.net/mcp
+claude mcp add --scope user --transport http jankis https://<server>.<tailnet>.ts.net/mcp
 ```
 
-Then run `/mcp` in Claude Code to log in. Personal instructions: `~/.claude/CLAUDE.md`. Allow
-`claude-code` in `ALLOWED_CLIENTS` (its login returns to `localhost`).
+`--scope user` makes it available in all your projects. Then start `claude`, run `/mcp`, choose
+`jankis` > Authenticate, and confirm in the browser (your server's page, then GitHub).
+`claude mcp get jankis` should then show `Connected`. Allow `claude-code` in `ALLOWED_CLIENTS`:
+its login returns to `localhost` on a random port. Personal instructions: `~/.claude/CLAUDE.md`.
 
 ## Codex — not tested
 

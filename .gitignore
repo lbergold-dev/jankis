@@ -14,3 +14,6 @@ __pycache__/
 
 # macOS folder settings
 .DS_Store
+
+# Local working notes (German briefings, plan, decisions)
+local/
