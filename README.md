@@ -7,6 +7,8 @@
 
 # Jankis
 
+[![CI](https://github.com/lbergold-dev/jankis/actions/workflows/ci.yml/badge.svg)](https://github.com/lbergold-dev/jankis/actions/workflows/ci.yml)
+
 **Stop introducing yourself to every AI.** Jankis gives all your AI apps one shared memory of
 you: your preferences, your projects, the way you work. Tell ChatGPT on your phone about a new
 project, and Claude Code knows it at your desk the next morning.

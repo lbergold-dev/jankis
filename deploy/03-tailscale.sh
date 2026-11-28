@@ -5,6 +5,7 @@
 #                          (prints a link; open it and confirm with your Tailscale account)
 set -euo pipefail
 
+# shellcheck source=/dev/null
 . /etc/os-release  # VERSION_CODENAME, e.g. "resolute" for Ubuntu 26.04
 
 echo "== Package source of Tailscale, signed with their key"
