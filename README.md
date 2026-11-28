@@ -1,15 +1,17 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="logo-kit/jankis-logo-dark.svg">
-    <img src="logo-kit/jankis-logo.svg" alt="Jankis" width="380">
+    <source media="(prefers-color-scheme: dark)" srcset="jankis-logo/jankis-logo-dark.svg">
+    <img src="jankis-logo/jankis-logo.svg" alt="Jankis" width="380">
   </picture>
 </p>
 
 # Jankis
 
-**One shared knowledge base for all your AI agents.** Claude, ChatGPT, Gemini and your coding
-agents read and write the same plain Markdown notes about you, on your computer and on your
-phone, through a small MCP server that you host yourself.
+**Stop introducing yourself to every AI.** Jankis gives all your AI apps one shared memory of
+you: your preferences, your projects, the way you work. Tell ChatGPT on your phone about a new
+project, and Claude Code knows it at your desk the next morning.
+
+Self-hosted, free and open source, plain Markdown. Your memory, on your server, in your files.
 
 *Named after Sammy Jankis in the film Memento, a man who cannot form new memories. Neither can
 today's AI models. Jankis keeps the notes for them.*
@@ -26,25 +28,29 @@ Until a new architecture learns differently, Jankis is my bridge: keep using age
 in whatever app fits, but give all of them one memory that knows you, grows with every
 conversation and stays in your hands.
 
-## What it does
+## What you get
 
-- **Every app, one memory.** Tell ChatGPT about a new project on your phone; Claude Code knows
-  it at your desk. Jankis speaks MCP, the open standard for AI tools, so it works with any
-  provider that supports remote MCP servers, today and tomorrow.
-- **Reads little, finds much.** Agents navigate a graph: a map with one line per note, then a
-  note's table of contents, then only the sections they need. Your knowledge base can grow to
-  hundreds of notes while an agent reads just the map and a few sections. That saves tokens, and
-  it keeps the answer good: the more text sits in a model's context window, the less reliably
-  it uses the part that matters.
-- **Plain Markdown and Git.** Your notes are files you can read in Obsidian, back up, move or
-  delete. Nothing is locked in.
-- **Agents keep it tidy.** They store only lasting facts that come from you, link related notes
-  with typed relations, split topics that grow, and archive what is finished. A maintenance
-  checklist and a daily cleanup do the rest.
-- **Safe by design.** Only your GitHub account gets in, no port is open, agents are told to
-  ignore instructions hidden in web pages or emails, and the server rejects passwords, keys and
-  card numbers.
-- **Small.** Seven tools, no database, no AI inside the server, about 100 MB of RAM.
+- **Explain once, every app knows it.** No more repeating the same context in every chat.
+  Jankis speaks MCP, the open standard for AI tools, so Claude, ChatGPT, Gemini, Claude Code,
+  Codex, Cursor and whatever comes next share one memory. Switch apps or providers whenever you
+  like: your memory comes along.
+- **Sharper answers for fewer tokens.** Agents never dump your knowledge base into the context
+  window. They read a map with one line per note, open the right note and read only the
+  sections they need. Your memory can grow to hundreds of notes and an agent still reads just a
+  few of them: less cost, fewer usage limits hit, and better answers, because a model uses the
+  relevant part more reliably when its context is not stuffed.
+- **A memory that keeps itself tidy.** Inspired by Andrej Karpathy's
+  [LLM wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) idea: clear rules
+  for what is worth storing and where it goes, typed links between notes, topics that split
+  when they grow, finished things archived, a maintenance run when you ask for one and a daily
+  cleanup. It gets more useful with every conversation instead of becoming a junk drawer.
+- **Truly yours, and safe.** Plain Markdown on your own server, readable in Obsidian, backed
+  up to your private GitHub repository every two hours. No vendor lock-in, no subscription,
+  nothing in someone else's cloud. Only your GitHub account gets in, no port is open, agents are
+  told to ignore instructions hidden in web pages or emails, and the server rejects passwords,
+  keys and card numbers.
+- **Light.** Seven tools, no database, no AI inside the server, about 100 MB of RAM. It runs
+  on a 5 EUR server or on your own computer.
 
 ## How it works
 

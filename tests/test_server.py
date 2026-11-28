@@ -266,5 +266,5 @@ def test_clients_get_the_logo_and_the_project_page(vault_path: Path) -> None:
 def test_the_server_icon_is_the_mark_from_the_logo_kit() -> None:
     """The package needs its own copy; this keeps it equal to the designer's file."""
     root = Path(__file__).parent.parent
-    kit_mark = (root / "logo-kit" / "jankis-mark.svg").read_bytes()
+    kit_mark = (root / "jankis-logo" / "jankis-mark.svg").read_bytes()
     assert (root / "src" / "jankis" / "icon.svg").read_bytes() == kit_mark
