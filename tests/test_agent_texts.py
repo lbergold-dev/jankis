@@ -13,7 +13,7 @@ from jankis.guards import CONVENTIONS_LIMIT
 from jankis.server import create_server
 from mcp_helpers import call, hash_from, list_tools
 
-TEMPLATE = Path(__file__).parent.parent / "vault-template"
+TEMPLATE = Path(__file__).parent.parent / "src" / "jankis" / "vault_template"
 # The start notes of the template, plus maintenance, which the server writes on every start.
 FRESH_VAULT_NOTES = ("00-me", "01-current-missions", "conventions", "maintenance", "proposals")
 

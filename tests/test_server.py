@@ -1,9 +1,11 @@
 """The MCP tools work end to end, errors reach the agent cleanly, and server mode needs a login."""
 
+import asyncio
+import base64
 from pathlib import Path
 
 import pytest
-from fastmcp import FastMCP
+from fastmcp import Client, FastMCP
 from fastmcp.exceptions import ToolError
 from starlette.testclient import TestClient
 
@@ -241,3 +243,28 @@ def test_tools_accept_note_names_as_shown_in_the_map(server: FastMCP) -> None:
     call(server, "write_section", note="coding", heading="Style", content="- Clean code")
     assert "Clean code" in call(server, "read_section", note="coding", heading="Style")
     assert "coding: Hub" in call(server, "get_toc", note="coding.md")
+
+
+# --- Server info --------------------------------------------------------------------------------
+
+
+def test_clients_get_the_logo_and_the_project_page(vault_path: Path) -> None:
+    settings = Settings(mode=Mode.LOCAL, port=8000, vault_path=vault_path, github=None)
+
+    async def server_info():
+        async with Client(create_server(settings)) as client:
+            return client.server_info
+
+    info = asyncio.run(server_info())
+    assert info.website_url == "https://github.com/lbergold-dev/jankis"
+    [icon] = info.icons
+    assert icon.mime_type == "image/svg+xml"
+    svg = base64.b64decode(icon.src.removeprefix("data:image/svg+xml;base64,"))
+    assert svg.startswith(b"<svg") and len(svg) < 4096  # small enough to send with every connect
+
+
+def test_the_server_icon_is_the_mark_from_the_logo_kit() -> None:
+    """The package needs its own copy; this keeps it equal to the designer's file."""
+    root = Path(__file__).parent.parent
+    kit_mark = (root / "logo-kit" / "jankis-mark.svg").read_bytes()
+    assert (root / "src" / "jankis" / "icon.svg").read_bytes() == kit_mark

@@ -46,6 +46,23 @@ def test_defaults_to_local_mode_without_login(clean_env: Path) -> None:
     assert settings.stale_after_days == 120
 
 
+def test_the_env_file_of_the_current_folder_is_used(
+    clean_env: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An installed jankis lives in uv's cache, so it must look where it is started."""
+    # Registered first, so the values the .env file sets are removed again after the test.
+    monkeypatch.setenv("STALE_AFTER_DAYS", "")
+    monkeypatch.delenv("STALE_AFTER_DAYS")
+    monkeypatch.delenv("VAULT_PATH")
+    (tmp_path / ".env").write_text(f"VAULT_PATH={tmp_path / 'vault'}\nSTALE_AFTER_DAYS=30\n")
+    started_in = tmp_path / "sub"
+    started_in.mkdir()
+    monkeypatch.chdir(started_in)  # a parent folder's .env counts too
+    settings = load_settings()
+    assert settings.vault_path.name == "vault"
+    assert settings.stale_after_days == 30
+
+
 def test_server_mode_reads_github_settings(
     clean_env: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

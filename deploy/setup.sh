@@ -259,7 +259,7 @@ CONF
     if ! as_jankis git -C "$VAULT" rev-parse --verify --quiet HEAD > /dev/null; then
         echo "== The vault repo is empty: start it from the template"
         as_jankis git -C "$VAULT" symbolic-ref HEAD refs/heads/main
-        as_jankis cp -r "$CODE/vault-template/." "$VAULT/"
+        as_jankis "$CODE/.venv/bin/jankis" init "$VAULT"
         as_jankis git -C "$VAULT" add --all
         as_jankis git -C "$VAULT" commit --quiet \
             -m "chore: Start the vault from the Jankis template"

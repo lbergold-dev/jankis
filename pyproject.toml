@@ -28,6 +28,8 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 src = ["src", "tests"]
+# The logo kit keeps its own scripts exactly as the designer made them.
+extend-exclude = ["logo-kit"]
 
 [tool.ruff.lint]
 # Errors, warnings, unused code and import order. Checking only; the code is not auto-formatted.

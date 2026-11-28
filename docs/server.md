@@ -1,0 +1,193 @@
+# Server mode: Jankis for all your apps, also on the phone
+
+Jankis runs on a small server of your own. Your apps reach it over a public HTTPS address from
+[Tailscale Funnel](https://tailscale.com/kb/1223/funnel), and only your GitHub account can log
+in. No port of the server is open to the internet; you administer it over your private tailnet.
+
+```
+Claude · ChatGPT · Gemini · coding agents
+        │  HTTPS, login with your GitHub account
+        ▼
+Tailscale Funnel ──► your server: Jankis (localhost:8000) ──► vault (Markdown)
+                                                               │ git push every two hours
+                                                               ▼
+                                                   private GitHub repo (backup)
+```
+
+**Tested:** Ubuntu 26.04 on a small VPS (1 vCore, 2 GB RAM; Jankis needs about 100 MB).
+Other Ubuntu versions should work; other systems: see [Other devices](#other-devices).
+**Cost:** the server, about 5 EUR a month. Tailscale (personal plan) and GitHub are free.
+**Time:** about an hour, most of it in browser steps.
+
+## What you need
+
+1. **An Ubuntu server** where you can log in as `root` with your SSH key. Order the smallest
+   plan of any provider; add your public SSH key when you create it.
+2. **A [Tailscale](https://tailscale.com) account**, with Tailscale on your computer. In the
+   admin console under DNS, turn on MagicDNS and HTTPS certificates.
+3. **A GitHub account** with two-factor authentication, and an **empty private repository** for
+   your vault, e.g. `jankis-vault`.
+4. **This repository on your computer** (the scripts run from there):
+
+   ```bash
+   git clone https://github.com/lbergold-dev/jankis.git
+   cd jankis
+   ```
+
+## Run the setup script, again and again
+
+`deploy/setup.sh` does everything it can and stops at the next step that needs you, with exact
+instructions. Then you run it again. Nothing is done twice, and nothing gets lost when it stops.
+
+### 1. Settings
+
+```bash
+ssh root@SERVER_IP 'bash -s' < deploy/setup.sh
+```
+
+It creates `/etc/jankis/setup.conf` and stops. Fill it in:
+
+```bash
+ssh root@SERVER_IP nano /etc/jankis/setup.conf
+```
+
+| Setting | Meaning |
+|---|---|
+| `VAULT_REPO` | SSH address of your vault repo, e.g. `git@github.com:you/jankis-vault.git` |
+| `TIMEZONE` | decides the date of every stored fact, e.g. `Europe/Berlin` |
+| `HOST_NAME` | name in your tailnet (default `jankis`); also part of the public address |
+| `ADMIN_USER` | the only user who may log in over SSH (default `ops`) |
+| `CODE_REPO` | where the code comes from (keep the default) |
+
+### 2. Base system and Tailscale
+
+```bash
+ssh root@SERVER_IP 'bash -s' < deploy/setup.sh
+```
+
+It installs updates, turns on automatic security updates, creates the admin user and the user
+`jankis` (which runs the app and cannot log in), installs Tailscale and prints a login link.
+Open it and add the server to your tailnet.
+
+Then, in the Tailscale admin console: Machines > your server > Disable key expiry. Otherwise the
+server drops out of your tailnet after 180 days.
+
+### 3. Lock SSH
+
+The same run continues: SSH now accepts only keys, only the admin user and only over the
+tailnet; the firewall closes everything else. A safety net undoes this after five minutes unless
+you confirm. Test a **new** login, then confirm:
+
+```bash
+ssh ops@jankis sudo true
+ssh ops@jankis 'sudo bash -s -- confirm' < deploy/setup.sh
+```
+
+From now on, always use `ssh ops@jankis 'sudo bash -s' < deploy/setup.sh` (with your names).
+If the test fails, wait five minutes and everything is as before.
+
+### 4. Vault
+
+The run installs the code and creates a deploy key for the vault, then stops and prints it. On
+GitHub: vault repo > Settings > Deploy keys > Add deploy key, paste it and tick **Allow write
+access** (the backup pushes with it). The key opens only this one repository.
+
+Run again. It checks GitHub's host key against GitHub's published fingerprints, clones the
+vault, and if the repository is empty, starts it from the template.
+
+### 5. Login with GitHub
+
+The next run writes `/etc/jankis/jankis.env` and stops with your public address. Create a
+GitHub OAuth App (GitHub > Settings > Developer settings > OAuth Apps > New):
+
+- Homepage URL: `https://jankis.<tailnet>.ts.net`
+- Authorization callback URL: `https://jankis.<tailnet>.ts.net/auth/callback`
+
+Then fill in the settings:
+
+```bash
+ssh ops@jankis sudoedit /etc/jankis/jankis.env
+```
+
+| Setting | Where it comes from |
+|---|---|
+| `GITHUB_CLIENT_ID` | the OAuth App's page |
+| `GITHUB_CLIENT_SECRET` | the OAuth App's page, "Generate a new client secret" |
+| `OWNER_GITHUB_ID` | the number `id` at `https://api.github.com/users/<your-username>` |
+| `ALLOWED_CLIENTS` | the apps you use, comma-separated, e.g. `claude,chatgpt,gemini` ([presets](clients.md)) |
+
+`PUBLIC_URL` and `JWT_SIGNING_KEY` are already filled in. The file is readable only by root and
+the app; never commit it anywhere.
+
+### 6. Start
+
+Run again. It starts the service and the backup timer, turns on Funnel (if Funnel is not yet
+allowed in your tailnet, Tailscale prints a link to allow it) and ends with `jankis check`:
+
+```text
+ok    settings  server mode, clients: claude, chatgpt, gemini
+ok    vault     /var/lib/jankis/vault, AGENTS.md 1,895 of 2,048 characters
+warn  backup    origin reachable, but no successful backup yet
+ok    address   https://jankis.<tailnet>.ts.net/mcp answers 401 (login required)
+All checks passed, 1 with a warning.
+```
+
+The backup warning goes away after the first backup (every two hours).
+
+### 7. Test from outside
+
+On the server and on your computer, the address goes through your tailnet, so `jankis check`
+there does not prove that the internet gets through. Test the public way:
+
+- open `https://jankis.<tailnet>.ts.net/mcp` on your phone **without Wi-Fi**: an error page
+  with `401` means it works; or
+- on your computer:
+
+  ```bash
+  IP=$(dig +short @1.1.1.1 jankis.<tailnet>.ts.net | head -1)
+  curl -s -o /dev/null -w "%{http_code}\n" --resolve "jankis.<tailnet>.ts.net:443:$IP" \
+      https://jankis.<tailnet>.ts.net/mcp
+  ```
+
+  It prints `401`.
+
+### 8. Connect your apps
+
+[docs/clients.md](clients.md): connectors and the personal instructions that make agents use
+Jankis.
+
+## Afterwards
+
+- **Update Jankis:** `ssh ops@jankis 'sudo bash -s' < deploy/update.sh` (after `git pull` on your
+  computer). It fetches the new code, restarts the service and runs `jankis check`. The server
+  never updates its code by itself.
+- **Backup:** the server commits and pushes the vault every two hours, only when something
+  changed. If no backup succeeded for two days, your agents tell you.
+- **Read your notes in Obsidian:** clone the vault repo on your computer and pull only (for
+  example with the Obsidian Git plugin, auto pull on, commit and push off). Never edit there:
+  only the server writes.
+- **Edit `AGENTS.md`:** on the server only (`sudoedit /var/lib/jankis/vault/AGENTS.md`), then
+  `sudo systemctl restart jankis`.
+
+Where everything lives on the server:
+
+```
+/etc/jankis/setup.conf   settings of the setup script (root only)
+/etc/jankis/jankis.env   the app's settings and secrets (root writes, the app reads)
+/opt/jankis              code, owned by root: the app cannot change it
+/var/lib/jankis          vault and login data: the only place the app can write
+```
+
+## Other devices
+
+Not tested, contributions welcome. Jankis itself is a plain Python app; what `setup.sh` adds is
+Ubuntu-specific (apt, ufw, systemd). On another always-on machine (a Mac mini, a Raspberry Pi,
+another Linux) you need: Tailscale with Funnel, a service that keeps `jankis` running with the
+settings from `.env.example`, and a timer for `jankis backup`. A pull request with a tested guide
+is very welcome.
+
+## Without Tailscale
+
+Possible but not scripted: put a reverse proxy with automatic HTTPS (e.g. Caddy) and your own
+domain in front of `localhost:8000`, open port 443 only, and set `PUBLIC_URL` to your domain.
+The app itself stays the same.

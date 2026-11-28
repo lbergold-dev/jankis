@@ -1,15 +1,17 @@
 """Server: exposes the vault to agents as MCP tools (thin layer over the other modules)."""
 
+import base64
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime
+from importlib.resources import files
 from pathlib import Path
 from typing import Annotated
 
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
-from mcp.types import ToolAnnotations
+from mcp.types import Icon, ToolAnnotations
 from pydantic import BaseModel, Field
 
 from jankis import agent_texts
@@ -30,6 +32,7 @@ from jankis.markdown import Relation
 from jankis.vault import Vault, VaultError
 
 SERVER_NAME = "jankis"
+WEBSITE_URL = "https://github.com/lbergold-dev/jankis"
 
 _READ_ONLY = ToolAnnotations(read_only_hint=True, idempotent_hint=True)
 _CHANGES_CONTENT = ToolAnnotations(read_only_hint=False, destructive_hint=False)
@@ -63,11 +66,27 @@ def create_server(settings: Settings, vault: Vault | None = None) -> FastMCP:
     vault.write_maintenance_note(agent_texts.MAINTENANCE_SUMMARY, agent_texts.MAINTENANCE)
     auth = create_auth_provider(settings.github) if settings.github else None
 
-    server = FastMCP(name=SERVER_NAME, instructions=instructions, auth=auth)
+    server = FastMCP(
+        name=SERVER_NAME,
+        instructions=instructions,
+        auth=auth,
+        icons=[server_icon()],
+        website_url=WEBSITE_URL,
+    )
     _register_read_tools(server, vault, settings.git_backup)
     _register_write_tools(server, vault)
     _register_prompts(server, vault)
     return server
+
+
+def server_icon() -> Icon:
+    """The Jankis mark, embedded as a data URI: clients that show icons need no extra request.
+
+    Claude shows the favicon of the domain instead (ts.net); other clients may use this one.
+    """
+    svg = (files("jankis") / "icon.svg").read_bytes()
+    data = base64.b64encode(svg).decode("ascii")
+    return Icon(src=f"data:image/svg+xml;base64,{data}", mimeType="image/svg+xml", sizes=["any"])
 
 
 def load_instructions(vault_path: Path) -> str:

@@ -6,7 +6,7 @@ from enum import StrEnum
 from pathlib import Path
 from urllib.parse import urlparse
 
-from dotenv import load_dotenv
+from dotenv import find_dotenv, load_dotenv
 
 from jankis.clients import CLIENT_PRESETS, redirect_uri_patterns
 
@@ -55,7 +55,9 @@ class Settings:
 
 def load_settings(env_file: Path | None = None) -> Settings:
     """Read settings from the environment (and the .env file, if present)."""
-    load_dotenv(env_file)
+    # Search from the current folder: by default python-dotenv searches from this file's folder,
+    # which is somewhere in uv's cache when Jankis is installed as a package.
+    load_dotenv(env_file or find_dotenv(usecwd=True))
 
     mode = _read_mode()
     port = _read_port()
