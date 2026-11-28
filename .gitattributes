@@ -1,0 +1,2 @@
+# Keep line endings as LF on every system, so notes and tests read the same text on Windows.
+* text=auto eol=lf
