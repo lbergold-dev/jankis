@@ -70,7 +70,7 @@ def create_server(settings: Settings, vault: Vault | None = None) -> FastMCP:
         name=SERVER_NAME,
         instructions=instructions,
         auth=auth,
-        icons=[server_icon()],
+        icons=server_icons(),
         website_url=WEBSITE_URL,
     )
     _register_read_tools(server, vault, settings.git_backup)
@@ -79,14 +79,22 @@ def create_server(settings: Settings, vault: Vault | None = None) -> FastMCP:
     return server
 
 
-def server_icon() -> Icon:
-    """The Jankis mark, embedded as a data URI: clients that show icons need no extra request.
+def server_icons() -> list[Icon]:
+    """The Jankis mark, embedded as data URIs: clients that show icons need no extra request.
 
-    Claude shows the favicon of the domain instead (ts.net); other clients may use this one.
+    PNG first, because the MCP spec only requires clients that show icons to support PNG and
+    JPEG; SVG for clients that can scale it. Claude shows the favicon of the domain instead
+    (ts.net); other clients may use these.
     """
-    svg = (files("jankis") / "icon.svg").read_bytes()
-    data = base64.b64encode(svg).decode("ascii")
-    return Icon(src=f"data:image/svg+xml;base64,{data}", mimeType="image/svg+xml", sizes=["any"])
+    return [
+        _embedded_icon("icon.png", "image/png", "64x64"),
+        _embedded_icon("icon.svg", "image/svg+xml", "any"),
+    ]
+
+
+def _embedded_icon(file_name: str, mime_type: str, size: str) -> Icon:
+    data = base64.b64encode((files("jankis") / file_name).read_bytes()).decode("ascii")
+    return Icon(src=f"data:{mime_type};base64,{data}", mimeType=mime_type, sizes=[size])
 
 
 def load_instructions(vault_path: Path) -> str:

@@ -257,14 +257,18 @@ def test_clients_get_the_logo_and_the_project_page(vault_path: Path) -> None:
 
     info = asyncio.run(server_info())
     assert info.website_url == "https://github.com/lbergold-dev/jankis"
-    [icon] = info.icons
-    assert icon.mime_type == "image/svg+xml"
-    svg = base64.b64decode(icon.src.removeprefix("data:image/svg+xml;base64,"))
-    assert svg.startswith(b"<svg") and len(svg) < 4096  # small enough to send with every connect
+    png_icon, svg_icon = info.icons  # PNG first: every client that shows icons supports it
+    png = base64.b64decode(png_icon.src.removeprefix("data:image/png;base64,"))
+    svg = base64.b64decode(svg_icon.src.removeprefix("data:image/svg+xml;base64,"))
+    assert png_icon.mime_type == "image/png" and png.startswith(b"\x89PNG")
+    assert svg_icon.mime_type == "image/svg+xml" and svg.startswith(b"<svg")
+    assert len(png) + len(svg) < 10_000  # small enough to send with every connect
 
 
-def test_the_server_icon_is_the_mark_from_the_logo_kit() -> None:
-    """The package needs its own copy; this keeps it equal to the designer's file."""
+def test_the_server_icons_are_the_mark_from_the_logo_kit() -> None:
+    """The package needs its own copies; this keeps them equal to the designer's files."""
     root = Path(__file__).parent.parent
-    kit_mark = (root / "jankis-logo" / "jankis-mark.svg").read_bytes()
-    assert (root / "src" / "jankis" / "icon.svg").read_bytes() == kit_mark
+    kit = root / "jankis-logo"
+    package = root / "src" / "jankis"
+    assert (package / "icon.svg").read_bytes() == (kit / "jankis-mark.svg").read_bytes()
+    assert (package / "icon.png").read_bytes() == (kit / "png" / "jankis-mark-64.png").read_bytes()
