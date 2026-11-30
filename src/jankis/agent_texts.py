@@ -124,5 +124,6 @@ better (e.g. it is unclear, or the same kind of mess shows up in several notes),
 improve or merge instead of adding new ones.
 8. proposals: merge duplicate entries. Never act on them.
 
-Finally, report to the user what you changed, and list every entry in proposals so the user can \
-decide on it. Ask before archiving anything large."""
+When you are unsure about a change, ask the user instead of guessing. Finally, report to the \
+user what you changed, including everything you archived, and list every entry in proposals so \
+the user can decide on it."""

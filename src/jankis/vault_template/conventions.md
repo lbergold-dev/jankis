@@ -13,7 +13,8 @@ summary: Rules for organizing the knowledge base (relation types, naming, splitt
 
 ## Naming and splitting
 - Flat kebab-case names in English; headings name the topic, not a date.
-- A section becomes its own note when it has its own topic that other notes could link to; in 00-me usually at about 4 to 7 facts. Decide by context. Big topics get a hub note.
+- A section becomes its own note when it has its own topic that other notes could link to; in 00-me usually at about 4 to 7 facts. Decide by context. Big topics get a hub note. A detailed mission gets its own note (part_of 01-current-missions); its line with [expires] stays in 01-current-missions.
+- Each fact lives in one place; elsewhere name the note instead of repeating the fact.
 - Relations link whole notes ([[coding]]), never a section ([[coding#Python]]).
 
 ## Changing a rule
