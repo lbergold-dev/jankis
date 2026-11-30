@@ -15,9 +15,6 @@ project, and Claude Code knows it at your desk the next morning.
 
 Self-hosted, free and open source, plain Markdown. Your memory, on your server, in your files.
 
-*Named after Sammy Jankis in the film Memento, a man who cannot form new memories. Neither can
-today's AI models. Jankis keeps the notes for them.*
-
 ## Why
 
 I have always been fascinated by personal AI assistants like Jarvis in Iron Man, or, as the dark
@@ -94,8 +91,16 @@ Jankis by themselves → [docs/clients.md](docs/clients.md)
 ## Why not just ...?
 
 **... the built-in memory of each app?** It stays inside that app: what ChatGPT remembers,
-Claude and Gemini never see, and you cannot read or move it as files. Jankis is one memory for
-all of them, in your hands.
+Claude and Gemini never see. It is a list of short entries that the app picks and condenses on
+its own, without links between topics, and its space is limited: ChatGPT's saved memories, for
+example, stop at a fixed size ("Memory full"). Jankis is one memory for all of them: linked
+notes that can grow to hundreds without filling the context window, readable and editable as
+files, in your hands.
+
+**... a memory plugin or connector made for one app?** Then your memory works only where that
+plugin exists, and switching apps means starting over. Jankis uses MCP, the open standard that
+Claude, ChatGPT, Gemini and the common coding agents accept as a custom connector, so all of
+them share the same memory, and so will the next app that speaks MCP.
 
 **... point a local agent at my Obsidian vault?** That is simpler and a good start: no server,
 and you edit everything in Obsidian. Jankis adds what a plain folder lacks:
@@ -139,3 +144,6 @@ personal instructions for apps.
 
 Built by [Leonhard Bergold](https://www.linkedin.com/in/leonhard-bergold/), AI student, as a
 step towards a personal AI that really knows you.
+
+The name comes from Sammy Jankis in the film Memento, a man who cannot form new memories.
+Neither can today's AI models; Jankis keeps the notes for them.
