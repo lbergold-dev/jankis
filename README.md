@@ -86,7 +86,7 @@ Jankis by themselves → [docs/clients.md](docs/clients.md)
 
 | Tested | Not tested yet (presets exist) |
 |---|---|
-| Claude (web, desktop, iPhone, iPad), Claude Code (via claude.ai or its own config), ChatGPT, Gemini app, Antigravity | Codex, VS Code / Copilot, Cursor |
+| Claude (web, desktop, iPhone, iPad), Claude Code (via claude.ai or its own config), ChatGPT, Gemini app, Antigravity, VS Code / Copilot (local mode) | Codex, Cursor, VS Code with login (server mode) |
 
 ## Why not just ...?
 

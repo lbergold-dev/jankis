@@ -18,7 +18,7 @@ server ("Allow"), then GitHub's login. Only your own GitHub account gets in.
 | Antigravity | `antigravity` | tested |
 | Claude Code with its own MCP config | `claude-code` | tested |
 | Codex | `codex` | not tested |
-| VS Code / GitHub Copilot | `vscode` | not tested |
+| VS Code / GitHub Copilot | `vscode` | tested in local mode; login not tested |
 | Cursor | `cursor` | not tested |
 
 **Another app?** Add it anyway: if its login is rejected, the server log
@@ -145,20 +145,23 @@ codex mcp login jankis
 
 Personal instructions: `~/.codex/AGENTS.md`. Allow `codex` in `ALLOWED_CLIENTS`.
 
-## VS Code / GitHub Copilot — not tested
+## VS Code / GitHub Copilot — tested in local mode, login not tested
 
-Add to `.vscode/mcp.json` in a workspace, or to your user profile (command "MCP: Add Server"):
+Command "MCP: Add Server" → "HTTP (HTTP or Server-Sent Events)" → the Jankis address →
+"Copilot Global". VS Code saves it in `~/.copilot/mcp-config.json` under a generated name
+(`my-mcp-server-…`); rename that key to `jankis` if you like. The result:
 
 ```json
 {
-  "servers": {
-    "jankis": { "type": "http", "url": "https://<server>.<tailnet>.ts.net/mcp" }
+  "mcpServers": {
+    "jankis": { "type": "http", "url": "https://<server>.<tailnet>.ts.net/mcp", "tools": ["*"] }
   }
 }
 ```
 
-VS Code opens the login in the browser on the first connection. Allow `vscode` in
-`ALLOWED_CLIENTS`.
+In local mode VS Code connected and found all seven tools; the "Local" chat mode shows the Jankis
+logo in its tool picker. In server mode VS Code should open the login in the browser on the first
+connection (not tested yet); allow `vscode` in `ALLOWED_CLIENTS`.
 
 ## Cursor — not tested
 
