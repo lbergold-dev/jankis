@@ -1,7 +1,8 @@
 """Maintenance: the daily cleanup of the vault. Fixed rules, no AI.
 
-It archives expired facts and reports what needs a decision in log.md (section "Maintenance
-report"): sections nobody has used for a long time and invalid dates. It never deletes anything.
+It archives expired facts and old days of log.md, and reports what needs a decision in log.md
+(section "Maintenance report"): sections nobody has used for a long time and invalid dates. It
+never deletes anything.
 
 It runs inside the server on purpose: the vault's write lock only works within one process.
 """
@@ -27,6 +28,10 @@ logger = logging.getLogger(__name__)
 _SECONDS_PER_DAY = 24 * 60 * 60
 _NOTHING_TO_REPORT = "Nothing to report."
 
+# Days of log.md that stay in the note: enough for a maintenance run to see what changed since
+# the last one. Older days move to the archive; Git keeps everything anyway.
+LOG_DAYS_KEPT = 90
+
 
 def start_daily_cleanup(vault: Vault, stale_after_days: int) -> None:
     """Clean up now and then once a day, in the background, as long as the server runs."""
@@ -43,9 +48,11 @@ def _run_daily(vault: Vault, stale_after_days: int) -> None:
 
 
 def clean_up(vault: Vault, stale_after_days: int) -> None:
-    """Archive expired facts, then report unused sections and invalid dates."""
+    """Archive expired facts and old days of the log, then report unused sections and invalid
+    dates."""
     for name in _user_notes(vault):
         vault.archive_expired(name)
+    vault.archive_old_log_days(LOG_DAYS_KEPT)
     vault.write_report(build_report(vault, stale_after_days))
 
 

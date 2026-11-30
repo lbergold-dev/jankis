@@ -10,7 +10,7 @@ import re
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from jankis.access_log import ACCESS_LOG_FILE, AccessLog
@@ -238,6 +238,22 @@ class Vault:
                 if not kept and heading != GRAPH_CONNECTIONS:
                     note.sections.remove(section)
                 self._save_change(name, note, today, "archive_expired", f"{name}#{heading}")
+
+    def archive_old_log_days(self, keep_days: int) -> None:
+        """Move the days of log.md older than `keep_days` into the archive (daily cleanup).
+
+        Keeps log.md short for agents; Git keeps the whole history anyway. No log entry, because
+        the log would only report on itself.
+        """
+        with self._write_lock:
+            before = self._today() - timedelta(days=keep_days)
+            old_days = self._change_log.days_before(before)
+            if not old_days:
+                return
+            # Archive first, then remove: if saving the archive fails, nothing is lost.
+            archived = "\n\n".join(f"## {day.heading}\n{day.body}" for day in old_days)
+            self._append_to_archive(CHANGE_LOG_FILE, archived)
+            self._change_log.remove_days_before(before)
 
     # --- Written by the server itself --------------------------------------------------------
 

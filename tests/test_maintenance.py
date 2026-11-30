@@ -10,7 +10,7 @@ from jankis import maintenance
 from jankis.access_log import MAINTENANCE_PAUSE_SECONDS, AccessLog
 from jankis.config import Mode, Settings
 from jankis.guards import SYSTEM_FILES
-from jankis.maintenance import build_report, clean_up
+from jankis.maintenance import LOG_DAYS_KEPT, build_report, clean_up
 from jankis.markdown import Relation, split_expired
 from jankis.server import create_server
 from jankis.vault import Vault
@@ -96,6 +96,23 @@ def test_a_second_run_changes_nothing(vault: Vault) -> None:
     before = {path: path.read_bytes() for path in vault.root.rglob("*.md")}
     run(vault)
     assert {path: path.read_bytes() for path in vault.root.rglob("*.md")} == before
+
+
+def test_old_days_of_the_log_move_to_the_archive_oldest_first(vault: Vault) -> None:
+    kept = TODAY - timedelta(days=LOG_DAYS_KEPT)
+    old = kept - timedelta(days=1)
+    older = kept - timedelta(days=2)
+    (vault.root / "log.md").write_text(
+        f"# Change log\n\n## {kept}\n- create_note a.md\n\n## {old}\n- create_note b.md\n\n"
+        f"## {older}\n- create_note c.md\n"
+    )
+    run(vault)
+
+    log = (vault.root / "log.md").read_text()
+    assert f"## {kept}" in log and "## Maintenance report" in log
+    assert f"## {old}" not in log and f"## {older}" not in log
+    archive = (vault.root / "_archive" / "log.md").read_text()
+    assert f"## {older}\n- create_note c.md\n\n## {old}\n- create_note b.md" in archive
 
 
 @pytest.mark.parametrize("name", sorted(SYSTEM_FILES - {"log.md"}))
