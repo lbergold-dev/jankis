@@ -12,6 +12,7 @@ from jankis.clients import CLIENT_PRESETS, redirect_uri_patterns
 
 LOCALHOST = "127.0.0.1"
 DEFAULT_STALE_AFTER_DAYS = 120
+MIN_JWT_SIGNING_KEY_LENGTH = 32
 _LOOPBACK_HOSTS = {"localhost", "127.0.0.1"}
 
 
@@ -114,14 +115,44 @@ def _read_vault_path() -> Path:
 def _read_github_settings() -> GitHubAuthSettings:
     client_names = _read_list("ALLOWED_CLIENTS", lowercase=True)
     return GitHubAuthSettings(
-        public_url=_require("PUBLIC_URL", in_server_mode=True),
+        public_url=_read_public_url(),
         client_id=_require("GITHUB_CLIENT_ID", in_server_mode=True),
         client_secret=_require("GITHUB_CLIENT_SECRET", in_server_mode=True),
-        owner_github_id=_require("OWNER_GITHUB_ID", in_server_mode=True),
-        jwt_signing_key=_require("JWT_SIGNING_KEY", in_server_mode=True),
+        owner_github_id=_read_owner_github_id(),
+        jwt_signing_key=_read_jwt_signing_key(),
         allowed_redirect_uris=_read_allowed_redirect_uris(client_names),
         allowed_clients=tuple(client_names),
     )
+
+
+def _read_public_url() -> str:
+    """Login results are sent to this address, so it must be encrypted."""
+    url = _require("PUBLIC_URL", in_server_mode=True)
+    if not url.startswith("https://"):
+        raise ConfigError(f"PUBLIC_URL must start with https://, got '{url}'")
+    return url
+
+
+def _read_owner_github_id() -> str:
+    """A username would start fine but let nobody in, so the mistake is caught here."""
+    value = _require("OWNER_GITHUB_ID", in_server_mode=True)
+    if not value.isdigit():
+        raise ConfigError(
+            "OWNER_GITHUB_ID must be your numeric GitHub user ID, not the username. "
+            'Find it at https://api.github.com/users/<your-username> ("id").'
+        )
+    return value
+
+
+def _read_jwt_signing_key() -> str:
+    """The key signs every login token; the message never repeats it."""
+    value = _require("JWT_SIGNING_KEY", in_server_mode=True)
+    if len(value) < MIN_JWT_SIGNING_KEY_LENGTH:
+        raise ConfigError(
+            f"JWT_SIGNING_KEY must have at least {MIN_JWT_SIGNING_KEY_LENGTH} characters. "
+            'Generate one: python3 -c "import secrets; print(secrets.token_urlsafe(48))"'
+        )
+    return value
 
 
 def _read_allowed_redirect_uris(client_names: list[str]) -> tuple[str, ...]:

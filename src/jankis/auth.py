@@ -101,12 +101,16 @@ class OwnerOnlyGitHubProvider(GitHubProvider):
         return client
 
     def _report_rejected_uris(self, client_name: str, uris: list[str]) -> bool:
-        """Log every URI that is not allowed. Returns True if there was one."""
+        """Log every URI that is not allowed. Returns True if there was one.
+
+        Name and URIs come from anyone on the internet, so %r escapes them: a line break in
+        them cannot forge a log line.
+        """
         allowed = self._allowed_redirect_uris
         rejected = [uri for uri in uris if not validate_redirect_uri(uri, allowed)]
         for uri in rejected:
             logger.warning(
-                "Client '%s' uses the redirect URI '%s', which is not allowed, so logins with it "
+                "Client %r uses the redirect URI %r, which is not allowed, so logins with it "
                 "are rejected. If you trust this client, add it to ALLOWED_CLIENTS (known "
                 "clients) or EXTRA_REDIRECT_URIS.",
                 client_name,

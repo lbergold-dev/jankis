@@ -11,7 +11,7 @@ SERVER_VALUES = {
     "GITHUB_CLIENT_ID": "id",
     "GITHUB_CLIENT_SECRET": "secret",
     "OWNER_GITHUB_ID": "1000",
-    "JWT_SIGNING_KEY": "key",
+    "JWT_SIGNING_KEY": "test-signing-key-that-is-long-enough-for-tests",
     "ALLOWED_CLIENTS": "claude",
 }
 ALL_KEYS = [
@@ -154,6 +154,23 @@ def test_server_mode_without_secrets_refuses_to_start(
     monkeypatch.setenv("MODE", "server")
     with pytest.raises(ConfigError, match="PUBLIC_URL"):
         load_settings(clean_env)
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "message"),
+    [
+        ("PUBLIC_URL", "http://jankis.example.ts.net", "https://"),
+        ("OWNER_GITHUB_ID", "octocat", "numeric GitHub user ID"),
+        ("JWT_SIGNING_KEY", "short-key", "at least 32 characters"),
+    ],
+)
+def test_weak_server_settings_refuse_to_start(
+    server_env: Path, monkeypatch: pytest.MonkeyPatch, key: str, value: str, message: str
+) -> None:
+    monkeypatch.setenv(key, value)
+    with pytest.raises(ConfigError, match=message) as error:
+        load_settings(server_env)
+    assert "short-key" not in str(error.value)  # a key is never repeated
 
 
 def test_unknown_mode_is_rejected(clean_env: Path, monkeypatch: pytest.MonkeyPatch) -> None:

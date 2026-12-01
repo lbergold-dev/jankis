@@ -110,10 +110,12 @@ def test_other_github_refresh_errors_stay_unchanged(monkeypatch: pytest.MonkeyPa
 # --- Rejected clients are named in the log, with the exact URI to allow ---------------------------
 
 
-def register(provider: OwnerOnlyGitHubProvider, *redirect_uris: str) -> None:
+def register(
+    provider: OwnerOnlyGitHubProvider, *redirect_uris: str, client_name: str = "Some AI app"
+) -> None:
     client = OAuthClientInformationFull(
         client_id="new-client",
-        client_name="Some AI app",
+        client_name=client_name,
         redirect_uris=[AnyUrl(uri) for uri in redirect_uris],
         token_endpoint_auth_method="none",
     )
@@ -128,6 +130,17 @@ def test_rejected_registration_logs_the_uri(caplog: pytest.LogCaptureFixture) ->
     assert FOREIGN_URI in caplog.text
     assert "EXTRA_REDIRECT_URIS" in caplog.text
     assert "claude.ai" not in caplog.text  # only the URI that is not allowed
+
+
+def test_a_line_break_in_the_client_name_cannot_forge_a_log_line(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # Anyone on the internet can register a client, so the name is untrusted.
+    with caplog.at_level(logging.WARNING, logger="jankis"):
+        with pytest.raises(RegistrationError):
+            register(make_provider(), FOREIGN_URI, client_name="App\nINFO: all is fine")
+    assert caplog.records
+    assert all("\n" not in record.getMessage() for record in caplog.records)
 
 
 def test_allowed_registration_logs_nothing(caplog: pytest.LogCaptureFixture) -> None:

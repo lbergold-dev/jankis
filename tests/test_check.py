@@ -215,11 +215,6 @@ def test_server_mode_needs_an_address_that_asks_for_a_login(
     assert address.message.startswith(f"{PUBLIC_URL}/mcp")
 
 
-def test_the_public_address_must_use_https(server_mode: pytest.MonkeyPatch) -> None:
-    server_mode.setenv("PUBLIC_URL", "http://jankis.example.ts.net")
-    assert result("address").message == "PUBLIC_URL must start with https://"
-
-
 @pytest.mark.parametrize("status", [401, 404, 406])
 def test_the_http_status_is_read_from_the_answer(status: int) -> None:
     with web_server_answering(status) as port:

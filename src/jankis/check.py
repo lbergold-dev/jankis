@@ -109,8 +109,7 @@ def _check_address(settings: Settings) -> Result:
             return Result(Status.FAIL, "address", f"{url} does not answer: start it with `jankis`")
         return Result(Status.OK, "address", f"{url} answers")
 
-    if not settings.github.public_url.startswith("https://"):
-        return Result(Status.FAIL, "address", "PUBLIC_URL must start with https://")
+    # The settings already refuse an address without https.
     url = settings.github.public_url.rstrip("/") + MCP_PATH
     status = _http_status(url)
     if status is None:
