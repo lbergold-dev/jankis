@@ -36,7 +36,8 @@ does not protect against.
 - The code in `/opt/jankis` belongs to root, so the app cannot change it. New code arrives only
   when you run `deploy/update.sh`, never automatically.
 - Security updates install themselves; the server reboots at 4 a.m. when one needs it.
-- The vault's deploy key opens only the vault repository.
+- The vault's deploy key opens only the vault repository, and only the backup can use it: the
+  server itself cannot read the key and cannot change Git history or `AGENTS.md`.
 
 ## What agents may store
 

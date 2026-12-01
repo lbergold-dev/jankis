@@ -107,15 +107,19 @@ LockPersonality=yes
 CapabilityBoundingSet=
 SystemCallArchitectures=native
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# Server only: the deploy key and Git belong to the backup; the server just reads .git.
+InaccessiblePaths=-/var/lib/jankis/.ssh
+ReadOnlyPaths=-/var/lib/jankis/vault/.git -/var/lib/jankis/vault/AGENTS.md
 
 [Install]
 WantedBy=multi-user.target
 UNIT
 
-# The backup uses the same rules; it needs Git and SSH for the push.
+# The backup uses the same rules, except the server-only lines: it needs Git and SSH.
 sed -e 's/^Description=.*/Description=Jankis backup of the vault to GitHub/' \
     -e 's|^ExecStart=.*|Type=oneshot\nExecStart=/opt/jankis/.venv/bin/jankis backup\nTimeoutStartSec=5min|' \
     -e '/^Restart/d' -e '/^\[Install\]/,$d' \
+    -e '/^# Server only/d' -e '/^InaccessiblePaths=/d' -e '/^ReadOnlyPaths=/d' \
     /etc/systemd/system/jankis.service > /etc/systemd/system/jankis-backup.service
 
 cat > /etc/systemd/system/jankis-backup.timer << 'UNIT'

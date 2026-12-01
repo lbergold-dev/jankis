@@ -149,6 +149,11 @@ public_host() {
 
 # --- 3. SSH: key only, admin only, over the tailnet only -----------------------------------
 
+# Firewall rules that allow SSH from anywhere but the tailnet (by port or by app name).
+public_ssh_rules() {
+    ufw status | grep -E '^(22|OpenSSH|ssh)\b' | grep -v 'on tailscale0' || true
+}
+
 lock_ssh() {
     local undo_timer="$UNDO_UNIT.timer"
     if systemctl is-active --quiet "$undo_timer"; then
@@ -162,7 +167,8 @@ lock_ssh() {
         return
     fi
     if [ -f /etc/ssh/sshd_config.d/00-jankis.conf ] &&
-        ufw status | grep "on tailscale0" > /dev/null; then
+        ufw status | grep "on tailscale0" > /dev/null &&
+        [ -z "$(public_ssh_rules)" ]; then
         echo "== SSH is locked: key only, $ADMIN_USER only, over the tailnet only"
         return
     fi
@@ -188,8 +194,18 @@ CONF
     ufw default deny incoming
     ufw default allow outgoing
     ufw allow in on tailscale0 to any port 22 proto tcp
-    ufw delete allow 22/tcp &> /dev/null || true
+    # Provider images often allow SSH by its app name ("OpenSSH") instead of the port.
+    local rule
+    for rule in 22/tcp 22 OpenSSH ssh; do
+        ufw delete allow "$rule" &> /dev/null || true
+        ufw delete limit "$rule" &> /dev/null || true
+    done
     ufw --force enable
+    if [ -n "$(public_ssh_rules)" ]; then
+        echo ">> Still open for SSH outside the tailnet; delete these rules by hand"
+        echo "   (ufw status numbered, then ufw delete NUMBER) and run the script again:"
+        public_ssh_rules
+    fi
 
     wait_for_you "Test a NEW login over Tailscale: ssh $ADMIN_USER@$HOST_NAME sudo true" \
         "If it works, within 5 minutes:" \
@@ -342,15 +358,19 @@ LockPersonality=yes
 CapabilityBoundingSet=
 SystemCallArchitectures=native
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# Server only: the deploy key and Git belong to the backup; the server just reads .git.
+InaccessiblePaths=-/var/lib/jankis/.ssh
+ReadOnlyPaths=-/var/lib/jankis/vault/.git -/var/lib/jankis/vault/AGENTS.md
 
 [Install]
 WantedBy=multi-user.target
 UNIT
 
-    # The backup uses the same rules; it needs Git and SSH for the push.
+    # The backup uses the same rules, except the server-only lines: it needs Git and SSH.
     sed -e 's/^Description=.*/Description=Jankis backup of the vault to GitHub/' \
         -e 's|^ExecStart=.*|Type=oneshot\nExecStart=/opt/jankis/.venv/bin/jankis backup\nTimeoutStartSec=5min|' \
         -e '/^Restart/d' -e '/^\[Install\]/,$d' \
+        -e '/^# Server only/d' -e '/^InaccessiblePaths=/d' -e '/^ReadOnlyPaths=/d' \
         /etc/systemd/system/jankis.service > /etc/systemd/system/jankis-backup.service
 
     cat > /etc/systemd/system/jankis-backup.timer << 'UNIT'
@@ -375,8 +395,18 @@ UNIT
 # --- 7. Public address and check -----------------------------------------------------------
 
 open_public_address() {
+    # Funnel makes the port public, so first make sure Jankis is the one answering there.
+    local port status
+    port=$(grep -E '^PORT=' "$ENV_FILE" | cut -d= -f2)
+    port=${port:-8000}
+    status=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/mcp" || true)
+    if [ "$status" != "401" ]; then
+        echo "Jankis does not answer on 127.0.0.1:$port with a login request (got: $status)."
+        echo "Funnel stays off. See: journalctl -u jankis -n 50"
+        exit 1
+    fi
     echo "== Public address via Tailscale Funnel (if it is off in your tailnet, it shows a link)"
-    tailscale funnel --bg 8000 < /dev/null
+    tailscale funnel --bg "$port" < /dev/null
 }
 
 check_installation() {
