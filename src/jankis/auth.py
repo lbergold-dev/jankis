@@ -9,10 +9,11 @@ import logging
 from typing import Any
 
 from fastmcp.server.auth.auth import AccessToken
+from fastmcp.server.auth.oauth_proxy.upstream import OAuthError
 from fastmcp.server.auth.providers.github import GitHubProvider
 from fastmcp.server.auth.redirect_validation import validate_redirect_uri
-from mcp.server.auth.provider import RegistrationError
-from mcp.shared.auth import OAuthClientInformationFull
+from mcp.server.auth.provider import RefreshToken, RegistrationError, TokenError
+from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 
 from jankis.config import GitHubAuthSettings
 
@@ -58,6 +59,25 @@ class OwnerOnlyGitHubProvider(GitHubProvider):
     def _belongs_to_owner(self, access_token: AccessToken) -> bool:
         github_user_id = access_token.claims.get("sub")
         return github_user_id == self._owner_github_id
+
+    # --- A login that GitHub dropped -----------------------------------------------------------
+
+    async def exchange_refresh_token(
+        self, client: OAuthClientInformationFull, refresh_token: RefreshToken, scopes: list[str]
+    ) -> OAuthToken:
+        """Tell the client to log in again when GitHub no longer accepts its login.
+
+        GitHub keeps at most ten logins per user and app; one more pushes out the least recently
+        used one. GitHub then answers 'bad_refresh_token', which FastMCP only passes on as a
+        server error, so the client gives up. The standard answer 'invalid_grant' makes it start
+        a new login instead.
+        """
+        try:
+            return await super().exchange_refresh_token(client, refresh_token, scopes)
+        except OAuthError as error:
+            if error.error != "bad_refresh_token":
+                raise
+            raise TokenError("invalid_grant", "GitHub no longer accepts this login") from error
 
     # --- Clear log messages for rejected clients ------------------------------------------------
 

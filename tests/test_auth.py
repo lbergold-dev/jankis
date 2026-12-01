@@ -6,10 +6,11 @@ from types import SimpleNamespace
 
 import pytest
 from fastmcp.server.auth.auth import AccessToken
+from fastmcp.server.auth.oauth_proxy.upstream import OAuthError
 from fastmcp.server.auth.providers.github import GitHubProvider
 from fastmcp.server.auth.redirect_validation import validate_redirect_uri
 from key_value.aio.stores.memory import MemoryStore
-from mcp.server.auth.provider import RegistrationError
+from mcp.server.auth.provider import RegistrationError, TokenError
 from mcp.shared.auth import OAuthClientInformationFull
 from pydantic import AnyUrl
 
@@ -71,6 +72,40 @@ def test_invalid_token_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_only_read_access_to_github_profile_is_requested() -> None:
     assert GITHUB_SCOPES == ["read:user"]
+
+
+# --- A login that GitHub dropped makes the client log in again ----------------------------------
+
+
+def github_refresh_fails_with(monkeypatch: pytest.MonkeyPatch, error: str) -> None:
+    """Pretend GitHub rejects the refresh of the stored login with this error code."""
+
+    async def fake_exchange_refresh_token(*_arguments: object) -> None:
+        raise OAuthError(error=error)
+
+    monkeypatch.setattr(GitHubProvider, "exchange_refresh_token", fake_exchange_refresh_token)
+
+
+def refresh(provider: OwnerOnlyGitHubProvider) -> None:
+    client = SimpleNamespace(client_id="claude")
+    token = SimpleNamespace(token="refresh-token")
+    asyncio.run(provider.exchange_refresh_token(client, token, GITHUB_SCOPES))
+
+
+def test_login_dropped_by_github_asks_the_client_to_log_in_again(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # GitHub keeps ten logins per user and app and pushes out the least recently used one.
+    github_refresh_fails_with(monkeypatch, "bad_refresh_token")
+    with pytest.raises(TokenError) as raised:
+        refresh(make_provider())
+    assert raised.value.error == "invalid_grant"
+
+
+def test_other_github_refresh_errors_stay_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
+    github_refresh_fails_with(monkeypatch, "incorrect_client_credentials")
+    with pytest.raises(OAuthError):
+        refresh(make_provider())
 
 
 @pytest.mark.parametrize(
