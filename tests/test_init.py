@@ -5,10 +5,7 @@ from pathlib import Path
 import pytest
 
 from jankis import cli
-from jankis.config import Mode, Settings
-from jankis.server import create_server
 from jankis.template import InitError, create_vault
-from mcp_helpers import call
 
 TEMPLATE = Path(__file__).parent.parent / "src" / "jankis" / "vault_template"
 START_FILES = sorted(path.name for path in TEMPLATE.iterdir())
@@ -33,14 +30,6 @@ def test_a_folder_with_content_is_refused_and_left_alone(tmp_path: Path) -> None
         create_vault(tmp_path)
     assert [path.name for path in tmp_path.iterdir()] == ["AGENTS.md"]
     assert (tmp_path / "AGENTS.md").read_text() == "my own rules"
-
-
-def test_the_new_vault_starts_a_server(tmp_path: Path) -> None:
-    create_vault(tmp_path)
-    settings = Settings(mode=Mode.LOCAL, port=8000, vault_path=tmp_path, github=None)
-    header, notes = call(create_server(settings), "get_graph").split("\n", 1)
-    assert "00-me" in notes
-    assert "⚠" not in notes  # the header explains the marks; no note line may carry one
 
 
 def test_the_command_names_the_next_step(

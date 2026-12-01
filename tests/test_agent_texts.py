@@ -1,7 +1,6 @@
 """What agents read must reach every client: within length limits, simple schemas, 🧠 line."""
 
 import json
-import shutil
 from pathlib import Path
 
 import pytest
@@ -11,6 +10,7 @@ from jankis.agent_texts import CLIENT_TEXT_LIMIT
 from jankis.config import Mode, Settings
 from jankis.guards import CONVENTIONS_LIMIT
 from jankis.server import create_server
+from jankis.template import create_vault
 from mcp_helpers import call, hash_from, list_tools
 
 TEMPLATE = Path(__file__).parent.parent / "src" / "jankis" / "vault_template"
@@ -23,8 +23,8 @@ INSTRUCTIONS_CORE = 512
 
 @pytest.fixture
 def server(tmp_path: Path) -> FastMCP:
-    """A fresh vault, made from the template exactly as a new user would."""
-    shutil.copytree(TEMPLATE, tmp_path, dirs_exist_ok=True)
+    """A fresh vault, made with `jankis init` exactly as a new user would."""
+    create_vault(tmp_path)
     return create_server(Settings(mode=Mode.LOCAL, port=8000, vault_path=tmp_path, github=None))
 
 

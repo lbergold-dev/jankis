@@ -8,7 +8,6 @@ import pytest
 from fastmcp.server.auth.auth import AccessToken
 from fastmcp.server.auth.oauth_proxy.upstream import OAuthError
 from fastmcp.server.auth.providers.github import GitHubProvider
-from fastmcp.server.auth.redirect_validation import validate_redirect_uri
 from key_value.aio.stores.memory import MemoryStore
 from mcp.server.auth.provider import RegistrationError, TokenError
 from mcp.shared.auth import OAuthClientInformationFull
@@ -106,26 +105,6 @@ def test_other_github_refresh_errors_stay_unchanged(monkeypatch: pytest.MonkeyPa
     github_refresh_fails_with(monkeypatch, "incorrect_client_credentials")
     with pytest.raises(OAuthError):
         refresh(make_provider())
-
-
-@pytest.mark.parametrize(
-    "redirect_uri",
-    ["https://claude.ai/api/mcp/auth_callback", "https://antigravity.google/oauth-callback"],
-)
-def test_known_ai_clients_may_log_in(redirect_uri: str) -> None:
-    assert validate_redirect_uri(redirect_uri, ALLOWED)
-
-
-@pytest.mark.parametrize(
-    "redirect_uri",
-    [
-        FOREIGN_URI,
-        "http://localhost:3000/callback",  # local apps only when allowed in .env
-        "https://claude.ai.evil.example.com/api/mcp/auth_callback",
-    ],
-)
-def test_other_clients_may_not_log_in(redirect_uri: str) -> None:
-    assert not validate_redirect_uri(redirect_uri, ALLOWED)
 
 
 # --- Rejected clients are named in the log, with the exact URI to allow ---------------------------

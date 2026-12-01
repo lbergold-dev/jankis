@@ -49,10 +49,17 @@ def test_symlink_pointing_outside_the_vault_is_rejected(tmp_path: Path) -> None:
         resolve_vault_file(vault, "innocent.md")
 
 
-@pytest.mark.parametrize("file_name", ["AGENTS.md", "log.md", "maintenance.md"])
-def test_read_only_files_cannot_be_changed(file_name: str) -> None:
+# Short names like 'AGENTS' are normalized first; on macOS and Windows a name in other letter
+# case ('agents.md') opens the same file.
+@pytest.mark.parametrize(
+    "name",
+    ["AGENTS.md", "log.md", "maintenance.md"]
+    + ["AGENTS", "log", "maintenance"]
+    + ["agents", "agents.md", "Agents", "LOG.md", "Maintenance"],
+)
+def test_read_only_files_cannot_be_changed_in_any_spelling(name: str) -> None:
     with pytest.raises(GuardError, match="read-only"):
-        ensure_writable(file_name)
+        ensure_writable(name)
 
 
 def test_normal_files_can_be_changed() -> None:
@@ -117,16 +124,3 @@ def test_each_kind_of_secret_is_named() -> None:
 @pytest.mark.parametrize("name", ["coding", "coding.md", " coding "])
 def test_note_names_work_with_and_without_md(tmp_path: Path, name: str) -> None:
     assert resolve_vault_file(tmp_path, name) == (tmp_path / "coding.md").resolve()
-
-
-@pytest.mark.parametrize("name", ["AGENTS", "log", "maintenance"])
-def test_short_names_cannot_bypass_the_read_only_protection(name: str) -> None:
-    with pytest.raises(GuardError, match="read-only"):
-        ensure_writable(name)
-
-
-# On macOS and Windows a file name in other letter case opens the same file.
-@pytest.mark.parametrize("name", ["agents", "agents.md", "Agents", "LOG.md", "Maintenance"])
-def test_other_letter_case_cannot_bypass_the_read_only_protection(name: str) -> None:
-    with pytest.raises(GuardError, match="read-only"):
-        ensure_writable(name)

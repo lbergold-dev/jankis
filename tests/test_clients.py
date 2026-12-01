@@ -59,10 +59,15 @@ def test_all_presets_together_still_reject_foreign_addresses(redirect_uri: str) 
     assert not validate_redirect_uri(redirect_uri, redirect_uri_patterns(list(CLIENT_PRESETS)))
 
 
-def test_a_preset_only_lets_in_its_own_client() -> None:
-    assert not validate_redirect_uri(
-        "https://chatgpt.com/connector_platform_oauth_redirect", redirect_uri_patterns(["claude"])
-    )
+@pytest.mark.parametrize(
+    "redirect_uri",
+    [
+        "https://chatgpt.com/connector_platform_oauth_redirect",
+        "http://localhost:3000/callback",  # apps on the own machine only when allowed in .env
+    ],
+)
+def test_a_preset_only_lets_in_its_own_client(redirect_uri: str) -> None:
+    assert not validate_redirect_uri(redirect_uri, redirect_uri_patterns(["claude"]))
 
 
 @pytest.mark.parametrize("name", list(CLIENT_PRESETS))

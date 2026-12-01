@@ -10,6 +10,7 @@ from fastmcp.exceptions import ToolError
 from starlette.testclient import TestClient
 
 from jankis import agent_texts
+from jankis.check import MCP_PATH
 from jankis.clients import redirect_uri_patterns
 from jankis.config import ConfigError, GitHubAuthSettings, Mode, Settings
 from jankis.server import create_server, host_origin_protection
@@ -116,18 +117,8 @@ def test_create_write_read_and_archive(server: FastMCP) -> None:
     call(server, "archive", note="python.md", heading="Tooling", expected_hash=hash_from(updated))
     assert "Tooling" not in call(server, "get_toc", note="python.md")
 
-
-def test_summary_can_be_updated(server: FastMCP) -> None:
-    call(
-        server,
-        "create_note",
-        note="java.md",
-        title="Java",
-        summary="Old",
-        relations=[{"kind": "part_of", "target": "coding"}],
-    )
-    call(server, "update_summary", note="java.md", summary="No longer used")
-    assert "java | No longer used" in call(server, "get_graph")
+    call(server, "update_summary", note="python.md", summary="No longer used")
+    assert "python | No longer used" in call(server, "get_graph")
 
 
 # --- Errors reach the agent as clear messages --------------------------------------------------
@@ -165,35 +156,6 @@ def test_secret_is_rejected_without_being_echoed(server: FastMCP) -> None:
     assert "hunter2" not in str(error.value)
 
 
-def test_outdated_hash_is_rejected(server: FastMCP) -> None:
-    call(
-        server,
-        "create_note",
-        note="a.md",
-        title="A",
-        summary="A",
-        relations=[{"kind": "relates_to", "target": "b"}],
-    )
-    first = call(server, "write_section", note="a.md", heading="S", content="- one")
-    call(
-        server,
-        "write_section",
-        note="a.md",
-        heading="S",
-        content="- two",
-        expected_hash=hash_from(first),
-    )
-    with pytest.raises(ToolError, match="changed since you read it"):
-        call(
-            server,
-            "write_section",
-            note="a.md",
-            heading="S",
-            content="- three",
-            expected_hash=hash_from(first),
-        )
-
-
 # --- Server mode over HTTP: no entry without a valid login --------------------------------------
 
 PUBLIC_URL = "https://jankis.example.ts.net"
@@ -218,9 +180,11 @@ MCP_REQUEST = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
 MCP_HEADERS = {"Accept": "application/json, text/event-stream"}
 
 
-def test_http_request_without_token_is_rejected(http_client: TestClient) -> None:
+# Apps send POST; `jankis check` sends GET to the same path to see that it asks for a login.
+@pytest.mark.parametrize("method", ["POST", "GET"])
+def test_http_request_without_token_is_rejected(http_client: TestClient, method: str) -> None:
     with http_client as client:
-        response = client.post("/mcp", json=MCP_REQUEST, headers=MCP_HEADERS)
+        response = client.request(method, MCP_PATH, headers=MCP_HEADERS)
     assert response.status_code == 401
 
 

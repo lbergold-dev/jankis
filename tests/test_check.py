@@ -13,16 +13,12 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import pytest
-from starlette.testclient import TestClient
 
 from git_helpers import git, isolate_git, make_remote, make_vault
 from jankis import check, cli
 from jankis.agent_texts import CLIENT_TEXT_LIMIT
 from jankis.backup import back_up
 from jankis.check import Status, run_checks
-from jankis.clients import redirect_uri_patterns
-from jankis.config import GitHubAuthSettings, Mode, Settings
-from jankis.server import create_server
 
 NOW = datetime(2026, 11, 27, 12, 0)
 PUBLIC_URL = "https://jankis.example.ts.net"
@@ -228,21 +224,6 @@ def test_the_public_address_must_use_https(server_mode: pytest.MonkeyPatch) -> N
 def test_the_http_status_is_read_from_the_answer(status: int) -> None:
     with web_server_answering(status) as port:
         assert check._http_status(f"http://127.0.0.1:{port}/mcp") == status
-
-
-def test_the_real_server_asks_for_a_login_on_the_checked_path(vault: Path) -> None:
-    """What the address check relies on: Jankis answers 401 there without a login."""
-    github = GitHubAuthSettings(
-        public_url=PUBLIC_URL,
-        client_id="test-client-id",
-        client_secret="test-client-secret",
-        owner_github_id="1000",
-        jwt_signing_key="test-signing-key-that-is-long-enough-for-tests",
-        allowed_redirect_uris=tuple(redirect_uri_patterns(["claude"])),
-    )
-    settings = Settings(mode=Mode.SERVER, port=8000, vault_path=vault, github=github)
-    client = TestClient(create_server(settings).http_app(), base_url=PUBLIC_URL)
-    assert client.get(check.MCP_PATH).status_code == 401
 
 
 # --- Command ------------------------------------------------------------------------------------
