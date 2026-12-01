@@ -22,6 +22,9 @@ does not protect against.
 - **No open port.** The server's firewall (and, ideally, your provider's) blocks every incoming
   connection. Tailscale Funnel brings the public HTTPS requests in through a tunnel that the
   server opens itself. The app listens on `localhost` only.
+- **Local mode has no login.** The app listens on `127.0.0.1` only and turns away requests that
+  are addressed to another host or come from a foreign web page, so a page open in your browser
+  cannot reach it (DNS rebinding). Every program on your computer can still use it.
 - **SSH only over your tailnet**, only with a key, only as the admin user, never as root.
 - **The address is not a secret.** It appears in public certificate logs, and scanners knock
   within minutes. That is fine: the login is the door, not the address.

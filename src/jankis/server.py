@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from datetime import datetime
 from importlib.resources import files
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 from jankis import agent_texts
 from jankis.auth import create_auth_provider
 from jankis.backup import backup_warning
-from jankis.config import LOCALHOST, ConfigError, Settings, load_settings
+from jankis.config import LOCALHOST, ConfigError, Mode, Settings, load_settings
 from jankis.graph import build_map, build_toc
 from jankis.guards import (
     CONSTITUTION_FILE,
@@ -211,7 +211,23 @@ def main() -> None:
     # The same vault object, so the cleanup shares its write lock with the tools.
     start_daily_cleanup(vault, settings.stale_after_days)
     print(f"Starting {SERVER_NAME} in {settings.mode} mode on {LOCALHOST}:{settings.port}")
-    server.run(transport="http", host=LOCALHOST, port=settings.port)
+    server.run(
+        transport="http",
+        host=LOCALHOST,
+        port=settings.port,
+        host_origin_protection=host_origin_protection(settings.mode),
+    )
+
+
+def host_origin_protection(mode: Mode) -> Literal["auto", False]:
+    """Whether FastMCP turns away requests that are addressed to another host or come from a
+    foreign web page.
+
+    Local mode has no login, so it needs this check: otherwise a web page open in the browser
+    could reach the server through DNS rebinding and read or change the vault. In server mode
+    every request arrives through Funnel under the public name, and the login protects it.
+    """
+    return "auto" if mode is Mode.LOCAL else False
 
 
 def _show_jankis_log_messages() -> None:

@@ -12,7 +12,7 @@ from starlette.testclient import TestClient
 from jankis import agent_texts
 from jankis.clients import redirect_uri_patterns
 from jankis.config import ConfigError, GitHubAuthSettings, Mode, Settings
-from jankis.server import create_server
+from jankis.server import create_server, host_origin_protection
 from mcp_helpers import call, hash_from, list_tools, prompt_text
 
 TOOL_NAMES = {
@@ -228,6 +228,48 @@ def test_http_request_with_fake_token_is_rejected(http_client: TestClient) -> No
     headers = {**MCP_HEADERS, "Authorization": "Bearer not-a-real-token"}
     with http_client as client:
         response = client.post("/mcp", json=MCP_REQUEST, headers=headers)
+    assert response.status_code == 401
+
+
+# --- Local mode over HTTP: no login, so only requests meant for this machine --------------------
+
+# Like the running server: it listens on 127.0.0.1, so the test client talks to that address.
+LOCAL_URL = "http://127.0.0.1:8000"
+
+
+def _post_locally(server: FastMCP, mode: Mode, extra_headers: dict[str, str]) -> int:
+    app = server.http_app(host_origin_protection=host_origin_protection(mode))
+    with TestClient(app, base_url=LOCAL_URL) as client:
+        response = client.post("/mcp", json=MCP_REQUEST, headers={**MCP_HEADERS, **extra_headers})
+    return response.status_code
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [{}, {"Host": "localhost:8000"}, {"Origin": "http://localhost:8000"}],
+    ids=["own address", "localhost", "page on this machine"],
+)
+def test_local_mode_accepts_requests_for_this_machine(server: FastMCP, headers: dict) -> None:
+    assert _post_locally(server, Mode.LOCAL, headers) not in (403, 421)
+
+
+# DNS rebinding: a foreign web page makes the browser send requests to the local server.
+@pytest.mark.parametrize(
+    "headers",
+    [{"Host": "evil.example.com:8000"}, {"Origin": "http://evil.example.com"}],
+    ids=["foreign host", "foreign page"],
+)
+def test_local_mode_turns_away_foreign_web_pages(server: FastMCP, headers: dict) -> None:
+    assert _post_locally(server, Mode.LOCAL, headers) in (403, 421)
+
+
+def test_server_mode_lets_requests_under_the_public_name_reach_the_login(
+    http_client: TestClient,
+) -> None:
+    # Funnel hands requests to 127.0.0.1 with the public name as host; the login decides.
+    assert host_origin_protection(Mode.SERVER) is False
+    with http_client as client:
+        response = client.post("/mcp", json=MCP_REQUEST, headers=MCP_HEADERS)
     assert response.status_code == 401
 
 
