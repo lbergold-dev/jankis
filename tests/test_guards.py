@@ -123,3 +123,10 @@ def test_note_names_work_with_and_without_md(tmp_path: Path, name: str) -> None:
 def test_short_names_cannot_bypass_the_read_only_protection(name: str) -> None:
     with pytest.raises(GuardError, match="read-only"):
         ensure_writable(name)
+
+
+# On macOS and Windows a file name in other letter case opens the same file.
+@pytest.mark.parametrize("name", ["agents", "agents.md", "Agents", "LOG.md", "Maintenance"])
+def test_other_letter_case_cannot_bypass_the_read_only_protection(name: str) -> None:
+    with pytest.raises(GuardError, match="read-only"):
+        ensure_writable(name)

@@ -29,6 +29,9 @@ CONVENTIONS_LIMIT = 2000
 # maintenance checklist that later agents follow, so a changed copy would mislead every run.
 READ_ONLY_FILES = frozenset({CONSTITUTION_FILE, CHANGE_LOG_FILE, MAINTENANCE_FILE})
 
+# Compared without case: on macOS and Windows 'agents.md' opens the same file as 'AGENTS.md'.
+_READ_ONLY_NAMES = frozenset(file_name.casefold() for file_name in READ_ONLY_FILES)
+
 # Files about the knowledge base itself, not about the user. The daily cleanup skips them.
 SYSTEM_FILES = READ_ONLY_FILES | {CONVENTIONS_FILE, PROPOSALS_FILE}
 
@@ -76,8 +79,8 @@ def resolve_vault_file(vault_root: Path, name: str) -> Path:
 
 def ensure_writable(name: str) -> None:
     """Reject changes to files that only the owner (or the server) may change."""
-    # Normalize first, so 'AGENTS' cannot slip past the check that protects 'AGENTS.md'.
-    if note_file_name(name) in READ_ONLY_FILES:
+    # Normalize first, so 'AGENTS' or 'agents' cannot slip past the check for 'AGENTS.md'.
+    if note_file_name(name).casefold() in _READ_ONLY_NAMES:
         raise GuardError(f"'{name}' is read-only for agents.")
 
 
