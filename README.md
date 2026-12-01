@@ -72,6 +72,11 @@ logged. The rules for agents live in the tool descriptions, so every app gets th
 small Ubuntu server (about 5 EUR a month), a free Tailscale account and GitHub. About an hour.
 → [docs/server.md](docs/server.md)
 
+**It can also be free.** Instead of renting a server, an old laptop or mini PC at home that stays
+switched on will do: Tailscale reaches it without opening a port on your router, so only
+electricity costs remain. The guide and `deploy/setup.sh` are tested on a rented Ubuntu server;
+a machine at home is not tested yet → [Other devices](docs/server.md#other-devices).
+
 Or let your coding agent (Claude Code, Codex, Cursor) do it with you:
 
 ```text

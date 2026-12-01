@@ -16,7 +16,8 @@ Tailscale Funnel ──► your server: Jankis (localhost:8000) ──► vault 
 
 **Tested:** Ubuntu 26.04 on a small VPS (1 vCore, 2 GB RAM; Jankis needs about 100 MB).
 Other Ubuntu versions should work; other systems: see [Other devices](#other-devices).
-**Cost:** the server, about 5 EUR a month. Tailscale (personal plan) and GitHub are free.
+**Cost:** the server, about 5 EUR a month, or only electricity on an always-on machine at home
+(see [Other devices](#other-devices)). Tailscale (personal plan) and GitHub are free.
 **Time:** about an hour, most of it in browser steps.
 
 ## What you need
@@ -181,9 +182,10 @@ Where everything lives on the server:
 ## Other devices
 
 Not tested, contributions welcome. Jankis itself is a plain Python app; what `setup.sh` adds is
-Ubuntu-specific (apt, ufw, systemd). On another always-on machine (a Mac mini, a Raspberry Pi,
-another Linux) you need: Tailscale with Funnel, a service that keeps `jankis` running with the
-settings from `.env.example`, and a timer for `jankis backup`. A pull request with a tested guide
+Ubuntu-specific (apt, ufw, systemd). On another always-on machine (an old laptop or PC, a Mac
+mini, a Raspberry Pi, another Linux) you need: Tailscale with Funnel, a service that keeps
+`jankis` running with the settings from `.env.example`, and a timer for `jankis backup`. The
+machine must not go to sleep, or your apps cannot reach Jankis. A pull request with a tested guide
 is very welcome.
 
 ## Without Tailscale
