@@ -82,6 +82,17 @@ def test_normal_files_can_be_changed() -> None:
         "Mein Passwort = sommer2026",
         "PIN: 4711",
         "secret=8f3a9c2b7d1e6f4a0b5c",
+        # Markdown, as agents write it
+        "- **Password**: hunter2",
+        "- `pin`: 4711",
+        "- api_key: `abcdef0123456789abcdef`",
+        '- secret = "abcdef0123456789abcdef"',
+        # More key formats
+        "tskey-auth-kAbCdEf1CNTRL-0123456789abcdefghijk",
+        "glpat-abcdefghijklmnopqrstu",
+        "hf_abcdefghijklmnopqrstuvwxyz012345",
+        "sk_live_abcdefghijklmnop0123",
+        "AGE-SECRET-KEY-1QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ",
     ],
 )
 def test_sensitive_data_is_blocked(text: str) -> None:
@@ -99,6 +110,8 @@ def test_sensitive_data_is_blocked(text: str) -> None:
         "Phone order number 1234 5678 9012 3456",  # 16 digits, but fails the card checksum
         "Likes the password manager ExamplePass",
         "Ran 1000000 iterations in 2026",
+        "- **Password manager**: prefers one with passkeys",
+        "- Uses `pin_memory=True` in PyTorch data loaders",
     ],
 )
 def test_normal_notes_are_not_blocked(text: str) -> None:

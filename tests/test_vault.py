@@ -48,6 +48,15 @@ def test_invalid_relation_type_is_rejected(vault: Vault) -> None:
         vault.create_note("java.md", "Java", "Java notes", [Relation("Part Of", "coding")])
 
 
+@pytest.mark.parametrize(
+    "target", ["Coding Notes", "", "00-me\r## Stolen", "00-me password: hunter2"]
+)
+def test_relation_targets_must_be_note_names(vault: Vault, target: str) -> None:
+    with pytest.raises(GuardError, match="note name") as error:
+        vault.create_note("leak.md", "Leak", "Ok", [Relation("part_of", target)])
+    assert "hunter2" not in str(error.value)
+
+
 # --- Writing -----------------------------------------------------------------------------------
 
 
@@ -95,6 +104,36 @@ def test_guards_run_before_writing(vault: Vault) -> None:
 def test_text_with_a_new_section_heading_is_rejected(vault: Vault) -> None:
     with pytest.raises(GuardError, match="one section at a time"):
         vault.write_section("python.md", "Tooling", "- a\n## Sneaky", expected_hash=None)
+
+
+# Each of these turns into a new line when the note is read again. A "\r" in a heading once
+# slipped a forged "## Maintenance report" into log.md (found in review, 2026-12-01).
+@pytest.mark.parametrize("line_break", ["\r", "\x0b", "\x85", " "])
+def test_one_line_fields_reject_every_kind_of_line_break(vault: Vault, line_break: str) -> None:
+    with pytest.raises(GuardError, match="single, non-empty line"):
+        vault.write_section("python.md", f"Prefs{line_break}## Fake", "- x", expected_hash=None)
+    with pytest.raises(GuardError, match="single, non-empty line"):
+        vault.update_summary("python.md", f"Python{line_break}fake | map line")
+
+
+def test_a_heading_with_spaces_finds_the_existing_section(vault: Vault) -> None:
+    vault.write_section("python.md", "Tooling", "- Uses uv", expected_hash=None)
+    with pytest.raises(VaultError, match="already exists"):
+        vault.write_section("python.md", "Tooling ", "- Uses pip", expected_hash=None)
+    assert vault.read_section("python.md", " Tooling ").body == "- Uses uv [added: 2026-11-21]"
+
+
+def test_an_open_code_block_is_rejected(vault: Vault) -> None:
+    # It would swallow every following section of the note.
+    with pytest.raises(GuardError, match="not closed"):
+        vault.write_section("python.md", "Snippet", "- Run:\n```\nuv sync", expected_hash=None)
+    vault.write_section("python.md", "Snippet", "- Run:\n```\nuv sync\n```", expected_hash=None)
+
+
+def test_windows_line_endings_are_stored_as_plain_line_breaks(vault: Vault) -> None:
+    written = vault.write_section("python.md", "Tooling", "- uv\r\n- ruff", expected_hash=None)
+    assert "\r" not in written.body
+    assert vault.read_section("python.md", "Tooling").hash == written.hash
 
 
 def test_missing_note_and_section_give_helpful_errors(vault: Vault) -> None:

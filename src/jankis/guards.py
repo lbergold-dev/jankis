@@ -93,6 +93,11 @@ def ensure_within_size_limit(name: str, text: str) -> None:
         )
 
 
+def is_note_name(name: str) -> bool:
+    """True for a note name the way links write it ('coding'), with or without '.md'."""
+    return _is_allowed_file_name(name if name.endswith(".md") else f"{name}.md")
+
+
 def _is_allowed_file_name(file_name: str) -> bool:
     return file_name == CONSTITUTION_FILE or bool(_FILE_NAME_PATTERN.fullmatch(file_name))
 
@@ -132,6 +137,8 @@ def _passes_iban_check(candidate: str) -> bool:
     return int(as_number) % 97 == 1
 
 
+_MARKUP = r"[*_`\"']*"
+
 SENSITIVE_PATTERNS: tuple[SensitivePattern, ...] = (
     SensitivePattern(
         "a private key",
@@ -148,17 +155,30 @@ SENSITIVE_PATTERNS: tuple[SensitivePattern, ...] = (
             r"|AIza[0-9A-Za-z_-]{35}"  # Google API key
             r"|xox[abprs]-[A-Za-z0-9-]{10,}"  # Slack tokens
             r"|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"  # JWT
+            r"|tskey-[a-z]+-[A-Za-z0-9-]{16,}"  # Tailscale auth and API keys
+            r"|glpat-[A-Za-z0-9_-]{20,}"  # GitLab tokens
+            r"|hf_[A-Za-z0-9]{30,}"  # Hugging Face tokens
+            r"|[rs]k_(?:live|test)_[A-Za-z0-9]{16,}"  # Stripe keys
+            r"|AGE-SECRET-KEY-1[0-9A-Z]{50,}"  # age encryption keys
             r")"
         ),
     ),
+    # Agents write Markdown, so "**Password**: x" or "`pin`: x" must match as well: _MARKUP
+    # allows bold, code and quote marks around the name and the value.
     SensitivePattern(
         "a password or PIN",
-        re.compile(r"(?i)\b(?:password|passwort|passwd|pwd|kennwort|pin)\s*[:=]\s*\S+"),
+        re.compile(
+            r"(?i)\b(?:password|passwort|passwd|pwd|kennwort|pin)"
+            rf"{_MARKUP}\s*[:=]\s*{_MARKUP}[^\s*_`\"']+"
+        ),
     ),
     SensitivePattern(
         "a secret value",
         # Requires a long value, so notes like "context token: 1M" are not blocked.
-        re.compile(r"(?i)\b(?:api[_ -]?key|secret|token)\s*[:=]\s*[A-Za-z0-9_\-+/=.]{16,}"),
+        re.compile(
+            rf"(?i)\b(?:api[_ -]?key|secret|token){_MARKUP}\s*[:=]\s*{_MARKUP}"
+            r"[A-Za-z0-9_\-+/=.]{16,}"
+        ),
     ),
     SensitivePattern(
         "an IBAN",

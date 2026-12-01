@@ -8,6 +8,7 @@ it has seen in its current state, so two agents never silently overwrite each ot
 
 import re
 import threading
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -24,6 +25,7 @@ from jankis.guards import (
     ensure_no_sensitive_data,
     ensure_within_size_limit,
     ensure_writable,
+    is_note_name,
     note_file_name,
     resolve_vault_file,
 )
@@ -41,6 +43,13 @@ from jankis.markdown import (
 )
 
 _RELATION_KIND_PATTERN = re.compile(r"[a-z][a-z0-9_]*")
+
+# Unicode categories of control characters and line breaks. Any of them in a one-line field
+# could turn into a new line when the note is read again (e.g. "\r") and slip in a heading.
+_LINE_BREAKS_AND_CONTROLS = frozenset({"Cc", "Zl", "Zp"})
+
+# A line with this start opens or closes a code block; inside one, "## " is not a heading.
+_CODE_FENCE = "```"
 
 
 class VaultError(Exception):
@@ -91,6 +100,7 @@ class Vault:
 
     def read_section(self, name: str, heading: str) -> SectionContent:
         name = note_file_name(name)
+        heading = heading.strip()  # the file keeps headings without surrounding spaces
         section = self.read_note(name).find_section(heading)
         if section is None:
             raise VaultError(f"Note '{name}' has no section '## {heading}'. Check get_toc.")
@@ -115,7 +125,11 @@ class Vault:
         """
         name = note_file_name(name)
         ensure_writable(name)
+        # "Tooling " must find the existing "## Tooling", or it would bypass the hash.
+        heading = heading.strip()
         _check_heading(heading)
+        # Windows line endings; a lone "\r" would become a line break on the next read anyway.
+        body = body.replace("\r\n", "\n").replace("\r", "\n")
         _check_body(body)
         ensure_no_sensitive_data(f"{heading}\n{body}")
 
@@ -199,6 +213,7 @@ class Vault:
         """Move one section into the archive. Needs the hash, like any other change."""
         name = note_file_name(name)
         ensure_writable(name)
+        heading = heading.strip()
         if heading == GRAPH_CONNECTIONS:
             raise VaultError("The graph connections cannot be archived; edit them instead.")
         if not expected_hash:
@@ -313,15 +328,25 @@ def _check_body(body: str) -> None:
             "The text contains a '## ' heading. Write one section at a time "
             "(use '###' for sub-headings inside a section)."
         )
+    # An open code block would swallow every following section of the note.
+    fences = sum(line.startswith(_CODE_FENCE) for line in body.splitlines())
+    if fences % 2:
+        raise GuardError("A code block (```) is not closed. Close it inside this section.")
 
 
 def _check_one_line(field_name: str, value: str) -> None:
-    if not value.strip() or "\n" in value:
-        raise GuardError(f"The {field_name} must be a single, non-empty line.")
+    has_break_or_control = any(
+        unicodedata.category(char) in _LINE_BREAKS_AND_CONTROLS for char in value
+    )
+    if not value.strip() or has_break_or_control:
+        raise GuardError(
+            f"The {field_name} must be a single, non-empty line without control characters."
+        )
 
 
+# The messages do not repeat the value: it might hold a secret.
 def _check_relation(relation: Relation) -> None:
     if not _RELATION_KIND_PATTERN.fullmatch(relation.kind):
-        raise GuardError(f"Relation type '{relation.kind}' must be snake_case, e.g. 'part_of'.")
-    if not relation.target.strip() or "]" in relation.target or "\n" in relation.target:
-        raise GuardError(f"Relation target '{relation.target}' is not a valid link target.")
+        raise GuardError("A relation type must be snake_case, e.g. 'part_of'.")
+    if not is_note_name(relation.target):
+        raise GuardError("A relation target must be a note name, e.g. 'coding' (kebab-case).")
