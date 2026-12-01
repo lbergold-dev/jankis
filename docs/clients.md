@@ -25,6 +25,11 @@ server ("Allow"), then GitHub's login. Only your own GitHub account gets in.
 (`journalctl -u jankis`) names the exact redirect address. Put that into `EXTRA_REDIRECT_URIS`.
 A pull request with a new preset in `src/jankis/clients.py` is welcome.
 
+**An app suddenly loses access?** Connect it again. GitHub keeps at most ten logins per user and
+OAuth App. Every new connection or test login adds one, and reconnecting does not remove the old
+one, so the eleventh pushes out an unused or the least recently used login, possibly an app you
+rarely use. Ten apps at the same time are fine.
+
 Menu names in the apps change often; the steps below are from November 2026.
 
 ## Tell your apps about Jankis
