@@ -70,6 +70,11 @@ def test_an_expired_sub_point_leaves_its_fact_alone() -> None:
     )
 
 
+def test_code_blocks_are_never_split() -> None:
+    body = "```text [expires: 2026-01-01]\n- code [expires: 2026-01-01]\n```"
+    assert split_expired(body, TODAY) == (body, "")
+
+
 # --- Archiving ----------------------------------------------------------------------------------
 
 

@@ -56,6 +56,15 @@ def test_deleted_notes_are_backed_up_too(vault: Path, remote: Path) -> None:
     assert git(remote, "ls-tree", "--name-only", "main") == "other.md"
 
 
+def test_a_settings_file_in_the_vault_is_never_backed_up(vault: Path, remote: Path) -> None:
+    template = Path(__file__).parent.parent / "src" / "jankis" / "vault_template"
+    (vault / ".gitignore").write_text((template / ".gitignore").read_text())
+    (vault / ".env").write_text("GITHUB_CLIENT_SECRET=not-a-real-secret\n")
+    (vault / ".env.server").write_text("JWT_SIGNING_KEY=not-a-real-key\n")
+    back_up(vault, NOW)
+    assert git(remote, "ls-tree", "--name-only", "main").splitlines() == [".gitignore", "AGENTS.md"]
+
+
 def test_without_changes_there_is_no_empty_commit(vault: Path, remote: Path) -> None:
     back_up(vault, NOW)
     assert back_up(vault, NOW) == "Nothing new to back up."

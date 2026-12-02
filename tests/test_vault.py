@@ -7,7 +7,7 @@ import pytest
 
 from jankis.guards import CONVENTIONS_LIMIT, GuardError
 from jankis.markdown import Relation
-from jankis.vault import Vault, VaultError
+from jankis.vault import ONE_LINE_LIMIT, Vault, VaultError
 
 TODAY = date(2026, 11, 21)
 
@@ -114,6 +114,33 @@ def test_one_line_fields_reject_every_kind_of_line_break(vault: Vault, line_brea
         vault.write_section("python.md", f"Prefs{line_break}## Fake", "- x", expected_hash=None)
     with pytest.raises(GuardError, match="single, non-empty line"):
         vault.update_summary("python.md", f"Python{line_break}fake | map line")
+
+
+def test_one_line_fields_have_a_length_limit(vault: Vault) -> None:
+    too_long = "x" * (ONE_LINE_LIMIT + 1)
+    with pytest.raises(GuardError, match="limit"):
+        vault.update_summary("python.md", too_long)
+    with pytest.raises(GuardError, match="limit"):
+        vault.write_section("python.md", too_long, "- x", expected_hash=None)
+    with pytest.raises(GuardError, match="limit"):
+        vault.create_note("java.md", too_long, "Java", [Relation("part_of", "coding")])
+    vault.update_summary("python.md", "x" * ONE_LINE_LIMIT)  # exactly at the limit is fine
+
+
+@pytest.mark.parametrize(
+    ("name", "relation"),
+    [
+        ("4111-1111-1111-1111", Relation("part_of", "coding")),
+        ("cards", Relation("part_of", "4111-1111-1111-1111")),
+        ("tokens", Relation("ghp_abcdefghijklmnopqrstuvwxyz0123456789", "coding")),
+    ],
+)
+def test_note_names_and_relations_are_checked_for_secrets(
+    vault: Vault, name: str, relation: Relation
+) -> None:
+    with pytest.raises(GuardError, match="Not saved"):
+        vault.create_note(name, "Title", "Summary", [relation])
+    assert not (vault.root / f"{name}.md").exists()
 
 
 def test_a_heading_with_spaces_finds_the_existing_section(vault: Vault) -> None:

@@ -30,6 +30,7 @@ from jankis.guards import (
     resolve_vault_file,
 )
 from jankis.markdown import (
+    CODE_FENCE,
     GRAPH_CONNECTIONS,
     Note,
     Relation,
@@ -48,8 +49,9 @@ _RELATION_KIND_PATTERN = re.compile(r"[a-z][a-z0-9_]*")
 # could turn into a new line when the note is read again (e.g. "\r") and slip in a heading.
 _LINE_BREAKS_AND_CONTROLS = frozenset({"Cc", "Zl", "Zp"})
 
-# A line with this start opens or closes a code block; inside one, "## " is not a heading.
-_CODE_FENCE = "```"
+# Titles, headings and summaries are short. Summaries go into the map that every agent loads
+# first, so one huge summary would fill the context of every later chat.
+ONE_LINE_LIMIT = 300
 
 
 class VaultError(Exception):
@@ -168,10 +170,11 @@ class Vault:
             raise VaultError("A new note needs at least one relation, so it is not an orphan.")
         for relation in relations:
             _check_relation(relation)
-        ensure_no_sensitive_data(f"{title}\n{summary}")
+        relation_lines = "\n".join(f"- {r.kind}:: [[{r.target}]]" for r in relations)
+        # The name and the links count too: a card number is also a valid note name.
+        ensure_no_sensitive_data(f"{name}\n{title}\n{summary}\n{relation_lines}")
 
         today = self._today()
-        relation_lines = "\n".join(f"- {r.kind}:: [[{r.target}]]" for r in relations)
         note = Note(
             frontmatter={"summary": summary, "created": today.isoformat()},
             preamble=f"# {title}",
@@ -329,7 +332,7 @@ def _check_body(body: str) -> None:
             "(use '###' for sub-headings inside a section)."
         )
     # An open code block would swallow every following section of the note.
-    fences = sum(line.startswith(_CODE_FENCE) for line in body.splitlines())
+    fences = sum(line.startswith(CODE_FENCE) for line in body.splitlines())
     if fences % 2:
         raise GuardError("A code block (```) is not closed. Close it inside this section.")
 
@@ -341,6 +344,11 @@ def _check_one_line(field_name: str, value: str) -> None:
     if not value.strip() or has_break_or_control:
         raise GuardError(
             f"The {field_name} must be a single, non-empty line without control characters."
+        )
+    if len(value) > ONE_LINE_LIMIT:
+        raise GuardError(
+            f"The {field_name} has {len(value):,} characters, the limit is {ONE_LINE_LIMIT}. "
+            "Shorten it."
         )
 
 

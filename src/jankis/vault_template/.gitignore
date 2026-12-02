@@ -3,3 +3,7 @@
 
 # Obsidian settings of each computer, never part of the knowledge base
 .obsidian/
+
+# Settings with secrets belong next to Jankis, never into the vault and its backup
+.env
+.env.*

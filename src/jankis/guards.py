@@ -137,24 +137,30 @@ def _passes_iban_check(candidate: str) -> bool:
     return int(as_number) % 97 == 1
 
 
-_MARKUP = r"[*_`\"']*"
+# Like \b, but "_" counts as a border too, so a secret in Markdown emphasis ("_sk-..._") is found.
+_START = r"(?<![A-Za-z0-9])"
+_END = r"(?![A-Za-z0-9])"
+# Between a name and its value: spaces and Markdown in any order, as in "**Password:** x" or
+# "`pin`: x". Possessive (*+), so a long run of these characters cannot slow the check down.
+_GAP = r"[\s*_`\"']*+"
 
 SENSITIVE_PATTERNS: tuple[SensitivePattern, ...] = (
     SensitivePattern(
         "a private key",
-        re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+        re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY"),  # also PGP's "PRIVATE KEY BLOCK"
     ),
     SensitivePattern(
         "an API key or access token",
         re.compile(
-            r"\b(?:"
+            rf"{_START}(?:"
             r"sk-[A-Za-z0-9_-]{20,}"  # OpenAI / Anthropic style
             r"|gh[pousr]_[A-Za-z0-9]{30,}"  # GitHub tokens
             r"|github_pat_[A-Za-z0-9_]{20,}"  # GitHub fine-grained tokens
             r"|AKIA[0-9A-Z]{16}"  # AWS access key
             r"|AIza[0-9A-Za-z_-]{35}"  # Google API key
             r"|xox[abprs]-[A-Za-z0-9-]{10,}"  # Slack tokens
-            r"|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"  # JWT
+            # JWT; it must start a word, or a long run like "eyJ-eyJ-..." would be slow to check
+            r"|(?<![_-])eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"
             r"|tskey-[a-z]+-[A-Za-z0-9-]{16,}"  # Tailscale auth and API keys
             r"|glpat-[A-Za-z0-9_-]{20,}"  # GitLab tokens
             r"|hf_[A-Za-z0-9]{30,}"  # Hugging Face tokens
@@ -163,31 +169,29 @@ SENSITIVE_PATTERNS: tuple[SensitivePattern, ...] = (
             r")"
         ),
     ),
-    # Agents write Markdown, so "**Password**: x" or "`pin`: x" must match as well: _MARKUP
-    # allows bold, code and quote marks around the name and the value.
     SensitivePattern(
         "a password or PIN",
         re.compile(
-            r"(?i)\b(?:password|passwort|passwd|pwd|kennwort|pin)"
-            rf"{_MARKUP}\s*[:=]\s*{_MARKUP}[^\s*_`\"']+"
+            rf"(?i){_START}(?:password|passwort|passwd|pwd|kennwort|pin)"
+            rf"{_GAP}[:=]{_GAP}[^\s*_`\"']+"
         ),
     ),
     SensitivePattern(
         "a secret value",
         # Requires a long value, so notes like "context token: 1M" are not blocked.
         re.compile(
-            rf"(?i)\b(?:api[_ -]?key|secret|token){_MARKUP}\s*[:=]\s*{_MARKUP}"
+            rf"(?i){_START}(?:api[_ -]?key|secret|token){_GAP}[:=]{_GAP}"
             r"[A-Za-z0-9_\-+/=.]{16,}"
         ),
     ),
     SensitivePattern(
         "an IBAN",
-        re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b"),
+        re.compile(_START + r"[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?" + _END),
         _passes_iban_check,
     ),
     SensitivePattern(
         "a payment card number",
-        re.compile(r"\b(?:\d[ -]?){12,18}\d\b"),
+        re.compile(_START + r"(?:\d[ -]?){12,18}\d" + _END),
         _passes_luhn_check,
     ),
 )

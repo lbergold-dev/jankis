@@ -190,19 +190,26 @@ is very welcome.
 
 ### A NAS (Synology, QNAP, TrueNAS, Unraid)
 
-Not tested. A NAS is always on, so it suits Jankis; its system is not Ubuntu, so `setup.sh` does
-not run there as it is. Notes for you or the agent that sets it up:
+Not tested. A NAS is always on, so it suits Jankis, but its system is not Ubuntu. Three ways, the
+least work first:
 
-- **Easiest:** if the NAS runs virtual machines, install Ubuntu in a VM and follow this guide.
-- **Directly on the NAS:** `uv` brings its own Python 3.12 (Linux on x86_64 or ARM64). Run
-  `jankis` as a user without admin rights that may write only to the vault folder; keep the
-  `.env` readable for that user only.
-- **Tailscale:** most NAS systems offer a Tailscale package. Check that it supports `tailscale
-  funnel`, then `tailscale funnel --bg 8000`. Open no port on the router or the NAS firewall.
-- **Start and backup:** start `jankis` at boot and after a crash, and run `jankis backup` every
-  two hours, with the NAS's own task scheduler, init system or a container.
-- **Obsidian on the same NAS:** open the vault read-only. Only Jankis writes to it.
-- **Done when** `jankis check` passes and the outside test in step 7 answers 401.
+1. **Ubuntu in a virtual machine**, if your NAS runs VMs: a small VM (1 CPU, 1 to 2 GB RAM), then
+   follow this guide unchanged. This is the closest to the tested path.
+2. **Directly on the NAS:** `uv` brings its own Python 3.12 (Linux on x86_64 or ARM64). Run
+   `jankis` as a user without admin rights that may write only to the vault folder, and keep the
+   `.env` readable for that user only. Start it at boot and after a crash, and run `jankis
+   backup` every two hours, with the NAS's own task scheduler or init system.
+   - **Tailscale:** install the NAS package ([Tailscale's NAS guides](https://tailscale.com/docs/integrations/nas)).
+     These guides do not mention Funnel, so test it before anything else: `tailscale funnel --bg
+     8000`, then the outside test in step 7.
+   - **If Funnel does not work there:** use the way under "Without Tailscale" below. Synology,
+     for example, has a reverse proxy and Let's Encrypt certificates built in; this way opens
+     port 443 on your router.
+3. **A container:** there is no Jankis image yet. Open an issue if you need one.
+
+Either way: open the vault in Obsidian on the NAS read-only (only Jankis writes to it), open no
+port for Tailscale, and you are done when `jankis check` passes and the outside test in step 7
+answers 401.
 
 ## Without Tailscale
 

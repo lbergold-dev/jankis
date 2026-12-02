@@ -12,13 +12,13 @@ The steps work on macOS, Linux and Windows (tested so far on macOS).
 
 ## 1. Install
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/) (from source also Git).
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git.
 
 ```bash
-uv tool install jankis
+uv tool install git+https://github.com/lbergold-dev/jankis
 ```
 
-This gives you the command `jankis`.
+This gives you the command `jankis`. Jankis is not on PyPI yet, so this installs it from GitHub.
 
 **Or from source:**
 

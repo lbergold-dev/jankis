@@ -82,7 +82,10 @@ Wants=network-online.target
 User=jankis
 Group=jankis
 EnvironmentFile=/etc/jankis/jankis.env
-WorkingDirectory=/var/lib/jankis
+# The server may write to its home /var/lib/jankis, so nothing there may steer the backup, which
+# holds the deploy key: no settings file (.env) is read from there, and Git ignores ~/.gitconfig.
+WorkingDirectory=/
+Environment=GIT_CONFIG_GLOBAL=/dev/null
 ExecStart=/opt/jankis/.venv/bin/jankis
 Restart=on-failure
 RestartSec=5

@@ -333,7 +333,10 @@ Wants=network-online.target
 User=jankis
 Group=jankis
 EnvironmentFile=/etc/jankis/jankis.env
-WorkingDirectory=/var/lib/jankis
+# The server may write to its home /var/lib/jankis, so nothing there may steer the backup, which
+# holds the deploy key: no settings file (.env) is read from there, and Git ignores ~/.gitconfig.
+WorkingDirectory=/
+Environment=GIT_CONFIG_GLOBAL=/dev/null
 ExecStart=/opt/jankis/.venv/bin/jankis
 Restart=on-failure
 RestartSec=5
@@ -412,8 +415,8 @@ open_public_address() {
 check_installation() {
     echo "== Check, as the service user with the service's settings"
     systemd-run --quiet --pipe --wait --collect --uid=jankis --gid=jankis \
-        --property=EnvironmentFile="$ENV_FILE" --working-directory="$DATA" \
-        "$CODE/.venv/bin/jankis" check < /dev/null
+        --property=EnvironmentFile="$ENV_FILE" --working-directory=/ \
+        --setenv=GIT_CONFIG_GLOBAL=/dev/null "$CODE/.venv/bin/jankis" check < /dev/null
     echo
     echo "Jankis is ready: https://$(public_host)/mcp"
     echo "Connect your apps and give them the personal instructions: docs/clients.md"

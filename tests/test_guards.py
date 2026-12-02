@@ -1,5 +1,6 @@
 """Guards keep agents inside the vault, away from read-only files and away from secrets."""
 
+import time
 from pathlib import Path
 
 import pytest
@@ -87,6 +88,12 @@ def test_normal_files_can_be_changed() -> None:
         "- `pin`: 4711",
         "- api_key: `abcdef0123456789abcdef`",
         '- secret = "abcdef0123456789abcdef"',
+        "- **Password:** hunter2",
+        "- **API key:** abcdef0123456789abcdef",
+        "_sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789_",
+        "_4111 1111 1111 1111_",
+        "db_password: hunter2",
+        "-----BEGIN PGP PRIVATE KEY BLOCK-----",
         # More key formats
         "tskey-auth-kAbCdEf1CNTRL-0123456789abcdefghijk",
         "glpat-abcdefghijklmnopqrstu",
@@ -116,6 +123,22 @@ def test_sensitive_data_is_blocked(text: str) -> None:
 )
 def test_normal_notes_are_not_blocked(text: str) -> None:
     ensure_no_sensitive_data(text)  # no error
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "password:" + "*" * 100_000,
+        "token: " + "_" * 100_000 + "!",
+        "-----BEGIN " + "A" * 100_000,
+        "eyJ-" * 25_000,
+        "1 " * 50_000,
+    ],
+)
+def test_odd_long_text_is_checked_quickly(text: str) -> None:
+    started = time.perf_counter()
+    find_sensitive_data(text)
+    assert time.perf_counter() - started < 1  # takes milliseconds; a slow pattern takes seconds
 
 
 def test_error_message_does_not_repeat_the_secret() -> None:

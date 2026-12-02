@@ -13,7 +13,12 @@ from mcp.server.auth.provider import RegistrationError, TokenError
 from mcp.shared.auth import OAuthClientInformationFull
 from pydantic import AnyUrl
 
-from jankis.auth import GITHUB_SCOPES, OwnerOnlyGitHubProvider
+from jankis.auth import (
+    GITHUB_SCOPES,
+    LOG_TEXT_LIMIT,
+    LOGGED_URIS_LIMIT,
+    OwnerOnlyGitHubProvider,
+)
 from jankis.clients import redirect_uri_patterns
 
 OWNER_ID = "1000"
@@ -141,6 +146,15 @@ def test_a_line_break_in_the_client_name_cannot_forge_a_log_line(
             register(make_provider(), FOREIGN_URI, client_name="App\nINFO: all is fine")
     assert caplog.records
     assert all("\n" not in record.getMessage() for record in caplog.records)
+
+
+def test_one_registration_cannot_flood_the_log(caplog: pytest.LogCaptureFixture) -> None:
+    many_uris = [f"https://evil.example.com/{number}" for number in range(LOGGED_URIS_LIMIT + 5)]
+    with caplog.at_level(logging.WARNING, logger="jankis"):
+        with pytest.raises(RegistrationError):
+            register(make_provider(), *many_uris, client_name="x" * 10_000)
+    assert len(caplog.records) == LOGGED_URIS_LIMIT
+    assert "x" * (LOG_TEXT_LIMIT + 1) not in caplog.text  # the name is shortened
 
 
 def test_allowed_registration_logs_nothing(caplog: pytest.LogCaptureFixture) -> None:

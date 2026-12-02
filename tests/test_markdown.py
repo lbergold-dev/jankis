@@ -1,15 +1,22 @@
 """Notes are split into frontmatter, preamble and sections, and put back together unchanged."""
 
+import time
+from collections.abc import Callable
 from datetime import date
+
+import pytest
 
 from jankis.markdown import (
     Relation,
     add_missing_dates,
     contains_section_heading,
     first_line,
+    has_invalid_expiry_date,
+    newest_added_date,
     parse_note,
     render_note,
     section_hash,
+    split_expired,
 )
 
 EXAMPLE = """---
@@ -97,6 +104,13 @@ def test_missing_dates_are_added_only_to_new_facts() -> None:
     )
 
 
+def test_code_blocks_get_no_dates() -> None:
+    body = "```text\n- an example list\n```\n- new fact"
+    assert add_missing_dates(body, date(2026, 11, 21)) == (
+        "```text\n- an example list\n```\n- new fact [added: 2026-11-21]"
+    )
+
+
 def test_first_line_is_shortened() -> None:
     assert first_line("\n\n- short") == "- short"
     long_line = "x" * 200
@@ -106,3 +120,20 @@ def test_first_line_is_shortened() -> None:
 def test_detects_section_headings_in_new_text() -> None:
     assert contains_section_heading("text\n## New section")
     assert not contains_section_heading("text\n### Sub heading")
+
+
+@pytest.mark.parametrize(
+    ("check", "text"),
+    [
+        (contains_section_heading, "## a" + " " * 100_000 + "x"),
+        (parse_note, "## a" + " " * 100_000 + "x"),
+        (newest_added_date, "- a [added:" + " " * 100_000 + "x"),
+        (newest_added_date, "[added:" * 15_000),
+        (has_invalid_expiry_date, "- a [expires:" + " " * 100_000 + "x"),
+        (lambda text: split_expired(text, date(2026, 11, 21)), "[expires:" * 11_000),
+    ],
+)
+def test_odd_long_lines_are_read_quickly(check: Callable[[str], object], text: str) -> None:
+    started = time.perf_counter()
+    check(text)
+    assert time.perf_counter() - started < 1  # takes milliseconds; a slow pattern takes seconds

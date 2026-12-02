@@ -13,7 +13,8 @@ does not protect against.
   manage. Jankis asks GitHub only for `read:user` (it needs your ID, nothing else).
 - **Only the apps you allow.** `ALLOWED_CLIENTS` lists the apps whose login may return to their
   address; every other address is rejected and logged. Without the list the server does not
-  start. A consent page on your server comes before every new login.
+  start. A consent page on your server comes before every new login. Removing an app from the
+  list stops only its new logins; to cut off an app that is logged in, see "If something leaks".
 - **Apps never see your GitHub token.** They get a token of your server, signed with
   `JWT_SIGNING_KEY`. The GitHub token stays encrypted on the server.
 
@@ -37,7 +38,8 @@ does not protect against.
   when you run `deploy/update.sh`, never automatically.
 - Security updates install themselves; the server reboots at 4 a.m. when one needs it.
 - The vault's deploy key opens only the vault repository, and only the backup can use it: the
-  server itself cannot read the key and cannot change Git history or `AGENTS.md`.
+  server itself cannot read the key and cannot change Git history or `AGENTS.md`. The backup
+  reads no settings or Git configuration from the server's writable folder.
 
 ## What agents may store
 
@@ -52,8 +54,8 @@ code can enforce:
   messages never repeat the secret. Health data and data about other people are excluded by
   rule.
 - **Safe files:** only flat note names inside the vault, no symlinks out of it, `AGENTS.md` and
-  `log.md` read-only, a size limit for the organizing rules. Every change goes into `log.md`
-  and, through the backup, into Git history.
+  `log.md` read-only, size limits for the organizing rules and for titles, headings and
+  summaries. Every change goes into `log.md` and, through the backup, into Git history.
 
 ## What Jankis does not protect against
 

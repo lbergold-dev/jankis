@@ -23,6 +23,12 @@ logger = logging.getLogger(__name__)
 # (FastMCP's default "user" scope would also allow changing the profile.)
 GITHUB_SCOPES = ["read:user"]
 
+# Strangers can send client names and URIs of any length and number. The log shows enough of
+# them to recognize a client, but no single request can flood it.
+LOG_TEXT_LIMIT = 200  # characters of a name or URI
+LOGGED_URIS_LIMIT = 10  # rejected URIs per client
+_REPORTED_CLIENTS_LIMIT = 100  # clients remembered as already reported
+
 
 class OwnerOnlyGitHubProvider(GitHubProvider):
     """GitHub login that rejects every account except the owner's.
@@ -96,25 +102,27 @@ class OwnerOnlyGitHubProvider(GitHubProvider):
         document = getattr(client, "cimd_document", None)
         if document is not None and client_id not in self._reported_clients:
             name = document.client_name or client_id
-            if self._report_rejected_uris(name, document.redirect_uris):
+            uris = [str(uri) for uri in document.redirect_uris or []]
+            reported = self._report_rejected_uris(name, uris)
+            if reported and len(self._reported_clients) < _REPORTED_CLIENTS_LIMIT:
                 self._reported_clients.add(client_id)  # say it once, not on every request
         return client
 
     def _report_rejected_uris(self, client_name: str, uris: list[str]) -> bool:
-        """Log every URI that is not allowed. Returns True if there was one.
+        """Log the URIs that are not allowed. Returns True if there was one.
 
-        Name and URIs come from anyone on the internet, so %r escapes them: a line break in
-        them cannot forge a log line.
+        Name and URIs come from anyone on the internet, so %r escapes them (a line break in
+        them cannot forge a log line) and the limits above keep the log short.
         """
         allowed = self._allowed_redirect_uris
         rejected = [uri for uri in uris if not validate_redirect_uri(uri, allowed)]
-        for uri in rejected:
+        for uri in rejected[:LOGGED_URIS_LIMIT]:
             logger.warning(
                 "Client %r uses the redirect URI %r, which is not allowed, so logins with it "
                 "are rejected. If you trust this client, add it to ALLOWED_CLIENTS (known "
                 "clients) or EXTRA_REDIRECT_URIS.",
-                client_name,
-                uri,
+                client_name[:LOG_TEXT_LIMIT],
+                uri[:LOG_TEXT_LIMIT],
             )
         return bool(rejected)
 

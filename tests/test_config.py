@@ -28,22 +28,32 @@ CLAUDE_CALLBACK = "https://claude.ai/api/mcp/auth_callback"
 
 @pytest.fixture
 def clean_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
-    """Only an existing vault folder is set; returns a path with no .env file."""
+    """Only local mode and an existing vault folder are set; returns a path with no .env file."""
     for key in ALL_KEYS:
         monkeypatch.delenv(key, raising=False)
     vault = tmp_path / "vault"
     vault.mkdir()
+    monkeypatch.setenv("MODE", "local")
     monkeypatch.setenv("VAULT_PATH", str(vault))
     return tmp_path / "missing.env"
 
 
-def test_defaults_to_local_mode_without_login(clean_env: Path) -> None:
+def test_local_mode_has_no_login_and_sensible_defaults(clean_env: Path) -> None:
     settings = load_settings(clean_env)
     assert settings.mode is Mode.LOCAL
     assert settings.port == 8000
     assert settings.vault_path.name == "vault"
     assert settings.github is None
     assert settings.stale_after_days == 120
+
+
+def test_missing_mode_is_rejected(clean_env: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without MODE, a server whose settings lost that line would run without any login."""
+    monkeypatch.delenv("MODE")
+    for key, value in SERVER_VALUES.items():
+        monkeypatch.setenv(key, value)
+    with pytest.raises(ConfigError, match="MODE is required"):
+        load_settings(clean_env)
 
 
 def test_the_env_file_of_the_current_folder_is_used(

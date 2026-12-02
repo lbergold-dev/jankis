@@ -29,12 +29,17 @@ import yaml
 GRAPH_CONNECTIONS = "Graph connections"
 
 _FRONTMATTER_PATTERN = re.compile(r"\A---\n(.*?)\n---\n?", re.DOTALL)
-_SECTION_HEADING_PATTERN = re.compile(r"^## (.+?)\s*$")
+# These patterns run on text from agents, so they must stay fast on any input: an odd line
+# (e.g. 100,000 spaces) must not freeze the server. Dates are trimmed later, so the date
+# patterns stop at the next bracket or line break instead of skipping spaces first.
+_SECTION_HEADING_PATTERN = re.compile(r"^## (.*\S)\s*$")
 _RELATION_PATTERN = re.compile(r"^\s*-\s*([a-z][a-z0-9_]*)::\s*\[\[([^\]]+)\]\]\s*$")
 _FACT_LINE_PATTERN = re.compile(r"^\s*- ")
+# A line with this start opens or closes a code block; inside one, "## " is not a heading.
+CODE_FENCE = "```"
 _ADDED_TAG = "[added:"
-_ADDED_DATE_PATTERN = re.compile(r"\[added:\s*([^\]]*)\]")
-_EXPIRY_DATE_PATTERN = re.compile(r"\[expires:\s*([^\]]*)\]")
+_ADDED_DATE_PATTERN = re.compile(r"\[added:([^\[\]\n]*)\]")
+_EXPIRY_DATE_PATTERN = re.compile(r"\[expires:([^\[\]\n]*)\]")
 _ISO_DATE_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}")
 _FIRST_LINE_MAX_LENGTH = 80
 _HASH_LENGTH = 12
@@ -84,7 +89,7 @@ def parse_note(text: str) -> Note:
     blocks: list[tuple[str | None, list[str]]] = [(None, [])]
     inside_code_block = False
     for line in rest.splitlines():
-        if line.startswith("```"):
+        if line.startswith(CODE_FENCE):
             inside_code_block = not inside_code_block
         heading = None if inside_code_block else _SECTION_HEADING_PATTERN.match(line)
         if heading:
@@ -169,12 +174,15 @@ def first_line(body: str) -> str:
 def add_missing_dates(body: str, today: date) -> str:
     """Append `[added: today]` to every fact line that has no date yet.
 
-    Relation lines (`- kind:: [[target]]`) are links, not facts, so they get no date.
+    Relation lines (`- kind:: [[target]]`) are links, not facts, so they get no date. Code blocks
+    stay as they are.
     """
+    lines = body.splitlines()
+    in_code = _code_block_lines(lines)
     dated_lines = []
-    for line in body.splitlines():
+    for position, line in enumerate(lines):
         is_fact = _FACT_LINE_PATTERN.match(line) and not _RELATION_PATTERN.match(line)
-        if is_fact and _ADDED_TAG not in line:
+        if is_fact and position not in in_code and _ADDED_TAG not in line:
             line = f"{line.rstrip()} [added: {today.isoformat()}]"
         dated_lines.append(line)
     return "\n".join(dated_lines)
@@ -213,12 +221,14 @@ def split_expired(body: str, today: date) -> tuple[str, str]:
     """Split a section into (text to keep, expired facts).
 
     A fact is expired the day after its `[expires]` date. Lines indented below a fact belong to
-    it and go with it. A fact with an invalid date is kept.
+    it and go with it. A fact with an invalid date is kept, and so is everything in a code block:
+    removing a single fence line would leave the block open and hide the rest of the note.
     """
     lines = body.splitlines()
+    in_code = _code_block_lines(lines)
     expired: set[int] = set()
     for position, line in enumerate(lines):
-        if _is_expired(line, today):
+        if position not in in_code and _is_expired(line, today):
             start = _fact_start(lines, position)
             expired.update(range(start, _fact_end(lines, start)))
 
@@ -256,3 +266,16 @@ def _fact_end(lines: list[str], start: int) -> int:
 
 def _indent(line: str) -> int:
     return len(line) - len(line.lstrip())
+
+
+def _code_block_lines(lines: list[str]) -> set[int]:
+    """Positions of the lines that open, close or sit inside a code block."""
+    positions = set()
+    inside = False
+    for position, line in enumerate(lines):
+        is_fence = line.startswith(CODE_FENCE)
+        if inside or is_fence:
+            positions.add(position)
+        if is_fence:
+            inside = not inside
+    return positions

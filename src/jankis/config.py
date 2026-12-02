@@ -76,7 +76,8 @@ def load_settings(env_file: Path | None = None) -> Settings:
 
 
 def _read_mode() -> Mode:
-    value = os.getenv("MODE", Mode.LOCAL.value)
+    # No default: a server whose MODE line got lost would otherwise run without any login.
+    value = _require("MODE")
     try:
         return Mode(value)
     except ValueError:
