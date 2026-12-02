@@ -51,8 +51,8 @@ code can enforce:
   they refuse and tell you. In tests they did; it is a rule for the model, not a guarantee.
 - **No sensitive data.** The server rejects writes that look like passwords, API keys, tokens,
   private keys, IBANs (checked with mod-97) or card numbers (checked with Luhn). Its error
-  messages never repeat the secret. Health data and data about other people are excluded by
-  rule.
+  messages never repeat the secret. Health data is excluded by rule, and other people appear
+  only by name and role, with nothing private about them.
 - **Safe files:** only flat note names inside the vault, no symlinks out of it, `AGENTS.md` and
   `log.md` read-only, size limits for the organizing rules and for titles, headings and
   summaries. Every change goes into `log.md` and, through the backup, into Git history.
