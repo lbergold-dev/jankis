@@ -4,15 +4,13 @@
 #   Settings  /etc/jankis/jankis.env  root:jankis 640: only root writes, the app reads
 #   Data      /var/lib/jankis         the only place the app may write
 # Run it again until it says "Jankis runs":  ssh ops@jankis 'sudo bash -s' < deploy/06-app.sh
-#   - first it prints a deploy key: add it to the code repo, read only (no write access)
-#   - then it stops until every CHANGE_ME in the settings file is filled in
+#   - it stops until every CHANGE_ME in the settings file is filled in
 set -euo pipefail
 
 UV_VERSION="0.13.9"
-REPO="git@github.com:lbergold-dev/jankis.git"
+REPO="https://github.com/lbergold-dev/jankis.git" # public, so no key is needed
 CODE="/opt/jankis"
 ENV_FILE="/etc/jankis/jankis.env"
-KEY="/root/.ssh/id_ed25519_jankis_code"
 export UV_PYTHON_INSTALL_DIR="/opt/uv-python" # readable for the app user, unlike /root
 
 echo "== uv $UV_VERSION from Astral's GitHub releases, checked against its checksum"
@@ -28,20 +26,8 @@ if [ "$(uv --version 2> /dev/null | awk '{print $2}')" != "$UV_VERSION" ]; then
 fi
 uv --version
 
-echo "== Deploy key for the code (read only), and GitHub's host key from part 5 (already checked)"
-install -d -m 700 /root/.ssh
-[ -f "$KEY" ] || ssh-keygen -q -t ed25519 -N "" -C "jankis server, code read only" -f "$KEY"
-printf 'Host github.com\n  IdentityFile %s\n  IdentitiesOnly yes\n' "$KEY" > /root/.ssh/config
-install -m 644 /var/lib/jankis/.ssh/known_hosts /root/.ssh/known_hosts
-
 echo "== Code"
-if [ ! -d "$CODE/.git" ]; then
-    if ! git clone --quiet "$REPO" "$CODE" < /dev/null 2> /dev/null; then
-        echo "No access yet. Add this public key to the code repo as a deploy key, READ ONLY:"
-        cat "$KEY.pub"
-        exit 0
-    fi
-fi
+[ -d "$CODE/.git" ] || git clone --quiet "$REPO" "$CODE" < /dev/null
 (cd "$CODE" && uv sync --frozen --no-dev --quiet)
 
 echo "== Settings file"
