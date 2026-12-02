@@ -2,6 +2,9 @@
 name = "jankis"
 version = "0.1.0"
 description = "A shared, self-growing Markdown knowledge base for AI agents, served via MCP."
+authors = [{ name = "Leonhard Bergold" }]
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12"
 dependencies = [
     "fastmcp>=4.2.4",
