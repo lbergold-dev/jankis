@@ -188,6 +188,22 @@ mini, a Raspberry Pi, another Linux) you need: Tailscale with Funnel, a service 
 machine must not go to sleep, or your apps cannot reach Jankis. A pull request with a tested guide
 is very welcome.
 
+### A NAS (Synology, QNAP, TrueNAS, Unraid)
+
+Not tested. A NAS is always on, so it suits Jankis; its system is not Ubuntu, so `setup.sh` does
+not run there as it is. Notes for you or the agent that sets it up:
+
+- **Easiest:** if the NAS runs virtual machines, install Ubuntu in a VM and follow this guide.
+- **Directly on the NAS:** `uv` brings its own Python 3.12 (Linux on x86_64 or ARM64). Run
+  `jankis` as a user without admin rights that may write only to the vault folder; keep the
+  `.env` readable for that user only.
+- **Tailscale:** most NAS systems offer a Tailscale package. Check that it supports `tailscale
+  funnel`, then `tailscale funnel --bg 8000`. Open no port on the router or the NAS firewall.
+- **Start and backup:** start `jankis` at boot and after a crash, and run `jankis backup` every
+  two hours, with the NAS's own task scheduler, init system or a container.
+- **Obsidian on the same NAS:** open the vault read-only. Only Jankis writes to it.
+- **Done when** `jankis check` passes and the outside test in step 7 answers 401.
+
 ## Without Tailscale
 
 Possible but not scripted: put a reverse proxy with automatic HTTPS (e.g. Caddy) and your own
