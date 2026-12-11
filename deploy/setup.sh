@@ -12,6 +12,9 @@
 #   Code      /opt/jankis             owned by root: the app cannot change its own code
 #   Data      /var/lib/jankis         vault and logins, the only place the app may write
 set -euo pipefail
+# The script never needs the caller's folder. Started with sudo it would sit in the admin's home
+# folder, which the app user may not read; the app then fails to look for a .env there.
+cd /
 
 ACTION="${1:-}"
 SETUP_CONF="/etc/jankis/setup.conf"
@@ -28,11 +31,21 @@ export DEBIAN_FRONTEND=noninteractive
 as_jankis() { sudo -u jankis -H "$@"; }
 
 # Stops this run: the next step needs the person. Nothing is lost; run the script again.
+# The first argument is the headline; every further argument gets a line of its own.
 wait_for_you() {
     echo
-    echo ">> $*"
+    echo ">> $1"
+    shift
+    local line
+    for line in "$@"; do
+        echo "   $line"
+    done
     exit 0
 }
+
+# Names of the settings in a file that still say CHANGE_ME, e.g. "VAULT_REPO TIMEZONE".
+# Only values count, so a comment may mention the word.
+placeholders() { grep -E '^[A-Z_]+=CHANGE_ME' "$1" | cut -d= -f1 | xargs || true; }
 
 # --- 0. Settings ---------------------------------------------------------------------------
 
@@ -45,7 +58,8 @@ read_settings() {
             cat > "$SETUP_CONF" << 'CONF'
 # Settings for deploy/setup.sh. Fill in every CHANGE_ME, then run the script again.
 
-# SSH address of your private vault repository on GitHub (it may be empty)
+# SSH address of your vault repository on GitHub, e.g. git@github.com:you/jankis-vault.git.
+# Create it first: private, and empty (no README, .gitignore or license) unless it holds a vault.
 VAULT_REPO=CHANGE_ME
 # Decides the date of every stored fact, e.g. Europe/Berlin (list: timedatectl list-timezones)
 TIMEZONE=CHANGE_ME
@@ -58,9 +72,11 @@ CODE_REPO=https://github.com/lbergold-dev/jankis.git
 CONF
         )
     fi
-    if grep -q "CHANGE_ME" "$SETUP_CONF"; then
-        wait_for_you "Fill in $(grep -c CHANGE_ME "$SETUP_CONF") values, then run again:" \
-            "nano $SETUP_CONF (or: sudoedit $SETUP_CONF)"
+    local missing
+    missing=$(placeholders "$SETUP_CONF")
+    if [ -n "$missing" ]; then
+        wait_for_you "Fill in $missing in $SETUP_CONF, then run again." \
+            "Edit with: nano $SETUP_CONF (or: sudoedit $SETUP_CONF)"
     fi
     # shellcheck source=/dev/null
     . "$SETUP_CONF"
@@ -158,7 +174,8 @@ lock_ssh() {
     local undo_timer="$UNDO_UNIT.timer"
     if systemctl is-active --quiet "$undo_timer"; then
         if [ "$ACTION" != "confirm" ]; then
-            wait_for_you "Test a NEW login: ssh $ADMIN_USER@$HOST_NAME sudo true" \
+            wait_for_you "Test a NEW login from your computer:" \
+                "ssh $ADMIN_USER@$HOST_NAME sudo true" \
                 "If it works, run this script again with 'confirm' (see the top of the script)." \
                 "Without it, the SSH lock is undone automatically after 5 minutes."
         fi
@@ -207,7 +224,8 @@ CONF
         public_ssh_rules
     fi
 
-    wait_for_you "Test a NEW login over Tailscale: ssh $ADMIN_USER@$HOST_NAME sudo true" \
+    wait_for_you "Test a NEW login over Tailscale from your computer:" \
+        "ssh $ADMIN_USER@$HOST_NAME sudo true" \
         "If it works, within 5 minutes:" \
         "ssh $ADMIN_USER@$HOST_NAME 'sudo bash -s -- confirm' < deploy/setup.sh"
 }
@@ -263,9 +281,13 @@ CONF
     if [ ! -d "$VAULT/.git" ]; then
         echo "== Clone the vault from $VAULT_REPO"
         if ! as_jankis git clone --quiet "$VAULT_REPO" "$VAULT" < /dev/null 2> /dev/null; then
-            wait_for_you "No access to the vault repo yet. On GitHub: vault repo > Settings >" \
-                "Deploy keys > Add deploy key, tick 'Allow write access' (for the backup)," \
-                "paste this key, then run again:" $'\n'"$(cat "$VAULT_KEY.pub")"
+            wait_for_you "No access to the vault repo $VAULT_REPO yet." \
+                "Not created yet? On GitHub: a new private repository at that address, left" \
+                "empty (no README, .gitignore or license)." \
+                "Then in the repo: Settings > Deploy keys > Add deploy key, paste this key" \
+                "and tick 'Allow write access' (the backup pushes with it):" \
+                "$(cat "$VAULT_KEY.pub")" \
+                "Then run again."
         fi
         # Backup commits are made by the server; a made-up address keeps them apart.
         as_jankis git -C "$VAULT" config user.name "Jankis Server"
@@ -311,12 +333,14 @@ CONF
         )
         chown root:jankis "$ENV_FILE"
     fi
-    if grep -q "CHANGE_ME" "$ENV_FILE"; then
-        local missing
-        missing=$(grep "CHANGE_ME" "$ENV_FILE" | cut -d= -f1 | tr '\n' ' ')
-        wait_for_you "Create a GitHub OAuth App (GitHub > Settings > Developer settings >" \
-            "OAuth Apps): homepage $public_url, callback $public_url/auth/callback." \
-            "Then fill in $missing(docs/server.md explains each) and run again." \
+    local missing
+    missing=$(placeholders "$ENV_FILE")
+    if [ -n "$missing" ]; then
+        wait_for_you "Create a GitHub OAuth App:" \
+            "GitHub > Settings > Developer settings > OAuth Apps > New OAuth App" \
+            "Homepage URL: $public_url" \
+            "Authorization callback URL: $public_url/auth/callback" \
+            "Then fill in $missing (docs/server.md explains each) and run again." \
             "Edit with: sudoedit $ENV_FILE"
     fi
 }
