@@ -297,7 +297,8 @@ CONF
     if ! as_jankis git -C "$VAULT" rev-parse --verify --quiet HEAD > /dev/null; then
         echo "== The vault repo is empty: start it from the template"
         as_jankis git -C "$VAULT" symbolic-ref HEAD refs/heads/main
-        as_jankis "$CODE/.venv/bin/jankis" init "$VAULT"
+        # Quiet: its advice to edit a .env is for local mode; here the next steps do that.
+        as_jankis "$CODE/.venv/bin/jankis" init "$VAULT" > /dev/null
         as_jankis git -C "$VAULT" add --all
         as_jankis git -C "$VAULT" commit --quiet \
             -m "chore: Start the vault from the Jankis template"
@@ -434,6 +435,14 @@ open_public_address() {
     fi
     echo "== Public address via Tailscale Funnel (if it is off in your tailnet, it shows a link)"
     tailscale funnel --bg "$port" < /dev/null
+    # The first start still has to fetch the HTTPS certificate, which can take a minute.
+    local url
+    url="https://$(public_host)/mcp"
+    for _ in $(seq 12); do
+        status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$url" || true)
+        [ "$status" = "401" ] && return
+        sleep 5
+    done
 }
 
 check_installation() {

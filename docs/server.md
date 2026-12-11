@@ -46,15 +46,16 @@ instructions. Then you run it again. Nothing is done twice, and nothing gets los
 ssh root@SERVER_IP 'bash -s' < deploy/setup.sh
 ```
 
-It creates `/etc/jankis/setup.conf` and stops. Fill it in:
+It creates `/etc/jankis/setup.conf` and stops. Fill it in, then save and close the editor (in
+nano: Ctrl+O, Enter, Ctrl+X). `-t` gives the editor a terminal:
 
 ```bash
-ssh root@SERVER_IP nano /etc/jankis/setup.conf
+ssh -t root@SERVER_IP nano /etc/jankis/setup.conf
 ```
 
 | Setting | Meaning |
 |---|---|
-| `VAULT_REPO` | SSH address of your vault repo, e.g. `git@github.com:you/jankis-vault.git` |
+| `VAULT_REPO` | SSH address of your vault repo, e.g. `git@github.com:you/jankis-vault.git`; create it first, private and empty (no README) |
 | `TIMEZONE` | decides the date of every stored fact, e.g. `Europe/Berlin` |
 | `HOST_NAME` | name in your tailnet (default `jankis`); also part of the public address |
 | `ADMIN_USER` | the only user who may log in over SSH (default `ops`) |
@@ -75,9 +76,10 @@ server drops out of your tailnet after 180 days.
 
 ### 3. Lock SSH
 
-The same run continues: SSH now accepts only keys, only the admin user and only over the
-tailnet; the firewall closes everything else. A safety net undoes this after five minutes unless
-you confirm. Test a **new** login, then confirm:
+The same run continues right after the Tailscale login, so stay at your computer: SSH now
+accepts only keys, only the admin user and only over the tailnet; the firewall closes everything
+else. A safety net undoes this after five minutes unless you confirm. Test a **new** login, then
+confirm:
 
 ```bash
 ssh ops@jankis sudo true
@@ -89,9 +91,11 @@ If the test fails, wait five minutes and everything is as before.
 
 ### 4. Vault
 
-The run installs the code and creates a deploy key for the vault, then stops and prints it. On
-GitHub: vault repo > Settings > Deploy keys > Add deploy key, paste it and tick **Allow write
-access** (the backup pushes with it). The key opens only this one repository.
+The run installs the code and creates a deploy key for the vault, then stops and prints it. If
+you have not created the vault repo yet, do it now on GitHub: private and empty (no README,
+.gitignore or license). Then in the repo: Settings > Deploy keys > Add deploy key, paste the key
+and tick **Allow write access** (the backup pushes with it). The key opens only this one
+repository.
 
 Run again. It checks GitHub's host key against GitHub's published fingerprints, clones the
 vault, and if the repository is empty, starts it from the template.
@@ -99,15 +103,15 @@ vault, and if the repository is empty, starts it from the template.
 ### 5. Login with GitHub
 
 The next run writes `/etc/jankis/jankis.env` and stops with your public address. Create a
-GitHub OAuth App (GitHub > Settings > Developer settings > OAuth Apps > New):
+GitHub OAuth App (GitHub > Settings > Developer settings > OAuth Apps > New OAuth App):
 
 - Homepage URL: `https://jankis.<tailnet>.ts.net`
 - Authorization callback URL: `https://jankis.<tailnet>.ts.net/auth/callback`
 
-Then fill in the settings:
+Then fill in the settings. `sudoedit` saves the file only when you close the editor:
 
 ```bash
-ssh ops@jankis sudoedit /etc/jankis/jankis.env
+ssh -t ops@jankis sudoedit /etc/jankis/jankis.env
 ```
 
 | Setting | Where it comes from |
@@ -123,7 +127,8 @@ the app; never commit it anywhere.
 ### 6. Start
 
 Run again. It starts the service and the backup timer, turns on Funnel (if Funnel is not yet
-allowed in your tailnet, Tailscale prints a link to allow it) and ends with `jankis check`:
+allowed in your tailnet, Tailscale prints a link to allow it), waits up to a minute for the first
+HTTPS certificate and ends with `jankis check`:
 
 ```text
 ok    settings  server mode, clients: claude, chatgpt, gemini
