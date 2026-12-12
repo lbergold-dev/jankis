@@ -31,8 +31,8 @@ conversation and stays in your hands.
 
 - **Explain once, every app knows it.** No more repeating the same context in every chat.
   Jankis speaks MCP, the open standard for AI tools, so Claude, ChatGPT, Gemini, Claude Code,
-  Codex, Cursor and whatever comes next share one memory. Switch apps or providers whenever you
-  like: your memory comes along.
+  Codex, Grok Build (formerly Cursor) and whatever comes next share one memory. Switch apps or
+  providers whenever you like: your memory comes along.
 - **Sharper answers for fewer tokens.** Agents never dump your knowledge base into the context
   window. They read a map with one line per note, open the right note and read only the
   sections they need. Your memory can grow to hundreds of notes and an agent still reads just a
@@ -88,7 +88,7 @@ its answer with a line like this, so she always sees what was saved:
 ## How it works
 
 ```
-Claude · ChatGPT · Gemini · Claude Code · Codex · Cursor · ...
+Claude · ChatGPT · Gemini · Claude Code · Codex · Grok Build · ...
         │  MCP over HTTPS, login with your GitHub account
         ▼
 Jankis server (yours) ──► vault: Markdown notes ──► private GitHub repo (backup)
@@ -128,7 +128,7 @@ switched on will do: Tailscale reaches it without opening a port on your router,
 electricity costs remain. The guide and `deploy/setup.sh` are tested on a rented Ubuntu server;
 a machine at home is not tested yet → [Other devices](docs/server.md#other-devices).
 
-Or let your coding agent (Claude Code, Codex, Cursor) do it with you:
+Or let your coding agent (Claude Code, Codex, Grok Build) do it with you:
 
 ```text
 Set up Jankis (https://github.com/lbergold-dev/jankis) on my Ubuntu server <SERVER_IP> by following docs/server.md. First go through "What you need" with me. Run deploy/setup.sh from a local clone again after each step. When a step needs me (a browser, an account, a value), tell me exactly what to do and wait. Finish only when `jankis check` passes and the outside test answers 401.
@@ -143,7 +143,7 @@ interview prompt from [How it grows](#how-it-grows).
 
 | Tested | Not tested yet (presets exist) |
 |---|---|
-| Claude (web, desktop, iPhone, iPad), Claude Code (via claude.ai or its own config), ChatGPT, Gemini app, Antigravity, VS Code / Copilot (local mode) | Codex, Cursor, VS Code with login (server mode) |
+| Claude (web, desktop, iPhone, iPad), Claude Code (via claude.ai or its own config), ChatGPT, Gemini app, Antigravity, VS Code / Copilot (local mode) | Codex, Grok Build (formerly Cursor), VS Code with login (server mode) |
 
 ## Why not just ...?
 

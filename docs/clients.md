@@ -19,7 +19,7 @@ server ("Allow"), then GitHub's login. Only your own GitHub account gets in.
 | Claude Code with its own MCP config | `claude-code` | tested |
 | Codex | `codex` | not tested |
 | VS Code / GitHub Copilot | `vscode` | tested in local mode; login not tested |
-| Cursor | `cursor` | not tested |
+| Grok Build (formerly Cursor) | `cursor` | not tested |
 
 **Another app?** Add it anyway: if its login is rejected, the server log
 (`journalctl -u jankis`) names the exact redirect address. Put that into `EXTRA_REDIRECT_URIS`.
@@ -192,7 +192,10 @@ In local mode VS Code connected and found all seven tools; the "Local" chat mode
 logo in its tool picker. In server mode VS Code should open the login in the browser on the first
 connection (not tested yet); allow `vscode` in `ALLOWED_CLIENTS`.
 
-## Cursor — not tested
+## Grok Build (formerly Cursor) — not tested
+
+Cursor was renamed Grok Build on 2026-11-30. The preset keeps the name `cursor`; the file path and
+login addresses below are Cursor's and were not checked again after the rename.
 
 Add to `~/.cursor/mcp.json`:
 
@@ -204,6 +207,6 @@ Add to `~/.cursor/mcp.json`:
 }
 ```
 
-Personal instructions: Cursor Settings > Rules (user rules). Allow `cursor` in
-`ALLOWED_CLIENTS`. Some users report problems with Cursor's automatic client registration for
-remote servers; if the login fails, please open an issue with the server log.
+Personal instructions: Settings > Rules (user rules). Allow `cursor` in `ALLOWED_CLIENTS`. Some
+users reported problems with Cursor's automatic client registration for remote servers; if the
+login fails, please open an issue with the server log.

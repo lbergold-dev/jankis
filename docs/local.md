@@ -5,8 +5,8 @@ same computer. It takes about five minutes and costs nothing.
 
 **What it cannot do:** apps that call from their provider's cloud (Claude web and mobile,
 ChatGPT, Gemini) cannot reach your computer. For them, and for your phone, use the
-[server mode](server.md). Local mode is for desktop agents: Claude Code, Codex, Cursor, VS Code,
-Antigravity.
+[server mode](server.md). Local mode is for desktop agents: Claude Code, Codex, Grok Build
+(formerly Cursor), VS Code, Antigravity.
 
 The steps work on macOS, Linux and Windows (tested so far on macOS).
 

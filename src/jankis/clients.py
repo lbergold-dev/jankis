@@ -74,7 +74,7 @@ CLIENT_PRESETS: dict[str, ClientPreset] = {
         source="https://code.visualstudio.com/api/extension-guides/ai/mcp (2026-11-22)",
     ),
     "cursor": ClientPreset(
-        description="Cursor (desktop app and Cursor Agents on the web)",
+        description="Grok Build, formerly Cursor (desktop app and its agents on the web)",
         redirect_uri_patterns=(
             "https://www.cursor.com/agents/mcp/oauth/callback",
             "http://localhost:8787/callback",

@@ -88,7 +88,7 @@ class OwnerOnlyGitHubProvider(GitHubProvider):
     # --- Clear log messages for rejected clients ------------------------------------------------
 
     async def register_client(self, client_info: OAuthClientInformationFull) -> None:
-        """Clients that register themselves (e.g. Gemini, Cursor, VS Code)."""
+        """Clients that register themselves (e.g. Gemini, Grok Build, VS Code)."""
         try:
             await super().register_client(client_info)
         except RegistrationError:
