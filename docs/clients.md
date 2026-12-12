@@ -54,6 +54,30 @@ reminds you in every new chat where Jankis could matter.
 
 Better wording found? A pull request to this file is welcome.
 
+## Fill it on purpose
+
+Agents store things by themselves when they come up. But a new memory is empty, and some things
+never come up by chance. Any connected app can fill it on purpose; the storage rules stay the
+same (only things about you, from you, nothing sensitive).
+
+**Interview**, the best first step after the setup:
+
+```text
+This is my Jankis knowledge base. Read the map, then interview me about what is still missing: who I am, how I work, my goals and current projects. Ask one question at a time, and store my answers.
+```
+
+**Import your own notes**, for example a CLAUDE.md or a profile you wrote about yourself:
+
+```text
+Read <file> and store in Jankis what is lasting and about me: my preferences, way of working and goals. Leave out project details and anything sensitive. Show me the list before you store it.
+```
+
+**Review**, now and then:
+
+```text
+Read my Jankis knowledge base and tell me in ten bullet points what you know about me. I will correct what is wrong or outdated; update or archive it right away.
+```
+
 ## What each app receives
 
 Jankis puts every rule an agent must follow into its tool descriptions, because those reach every

@@ -51,6 +51,40 @@ conversation and stays in your hands.
 - **Light.** Seven tools, no database, no AI inside the server, about 100 MB of RAM. It runs
   on a 5 EUR server or on your own computer.
 
+## What it looks like
+
+Meet Mara, a PhD student in robotics. This is what a few weeks of everyday conversations could
+leave in her memory: her thesis, the lab robot, a paper deadline, her first half marathon, and
+learning Japanese for a trip.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/graph-dark.png">
+    <img src="docs/images/graph-light.png" alt="Mara's memory as a graph: 20 linked notes about her PhD, her code, her private life and her profile" width="680">
+  </picture>
+</p>
+<p align="center"><sub>Mara is fictional; these are her demo notes in Obsidian's graph view. The colors are an Obsidian setting; Jankis stores plain Markdown.</sub></p>
+
+An agent does not open these files one by one. It first reads the map, one line per note:
+
+```text
+note | summary | relations
+cooking | Cooking: style, meal prep and favorite dishes. | belongs_to → 00-me, supports → running
+half-marathon | First half marathon, April 2027. | part_of → running, part_of → 01-current-missions
+japan-trip | Three weeks in Japan, August 2027. | part_of → 01-current-missions, needs → japanese
+lab-robot | The robot arm her experiments run on. | part_of → phd, uses → ros2
+...
+```
+
+When Mara asks ChatGPT on her phone to plan next week, it opens `half-marathon` and
+`grasping-paper`, reads the two sections it needs and knows that her intervals start in February
+and the paper is due on 1 March. When she mentions something new, the agent stores it and ends
+its answer with a line like this, so she always sees what was saved:
+
+```text
+🧠 Saved to running#Routine: long run moved to Saturday
+```
+
 ## How it works
 
 ```
@@ -65,6 +99,23 @@ contents of a relevant note, then only the sections it needs. Reading every file
 case" would fill the context window with things that do not matter for the question.
 Writes are checked: a stale write is rejected, sensitive data is rejected, every change is
 logged. The rules for agents live in the tool descriptions, so every app gets them.
+
+## How it grows
+
+Two ways, and they mix:
+
+- **By itself.** While you talk to any app, agents store what is about you, lasting, from you
+  and not sensitive, and end each write with a 🧠 line. They update a fact instead of adding a
+  second one, and the daily cleanup archives missions after their end date.
+- **On purpose.** Say "store this in Jankis", let an agent import your own notes (a CLAUDE.md, a
+  profile), or let it interview you. A new memory is empty, so this is the best first step:
+
+```text
+This is my Jankis knowledge base. Read the map, then interview me about what is still missing: who I am, how I work, my goals and current projects. Ask one question at a time, and store my answers.
+```
+
+More prompts, for importing your notes and for reviewing what is stored:
+[docs/clients.md](docs/clients.md#fill-it-on-purpose).
 
 ## Get started
 
@@ -87,7 +138,8 @@ Set up Jankis (https://github.com/lbergold-dev/jankis) on my Ubuntu server <SERV
 → [docs/local.md](docs/local.md)
 
 **Then connect your apps** and add one paragraph to their personal instructions, so agents use
-Jankis by themselves → [docs/clients.md](docs/clients.md)
+Jankis by themselves → [docs/clients.md](docs/clients.md). Then fill it: start with the
+interview prompt from [How it grows](#how-it-grows).
 
 | Tested | Not tested yet (presets exist) |
 |---|---|
