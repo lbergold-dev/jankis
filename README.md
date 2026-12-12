@@ -10,8 +10,8 @@
 [![CI](https://github.com/lbergold-dev/jankis/actions/workflows/ci.yml/badge.svg)](https://github.com/lbergold-dev/jankis/actions/workflows/ci.yml)
 
 **Stop introducing yourself to every AI.** Jankis gives all your AI apps one shared memory of
-you: your preferences, your projects, the way you work. Tell ChatGPT on your phone about a new
-project, and Claude Code knows it at your desk the next morning.
+you: your preferences, your projects, the way you work. Tell Claude on your phone, and ChatGPT
+at your desk already knows it.
 
 Self-hosted, free and open source, plain Markdown. Your memory, on your server, in your files.
 
