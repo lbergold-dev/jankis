@@ -154,7 +154,16 @@ join_tailnet() {
         echo ">> In the Tailscale admin console (Machines > $HOST_NAME > ...), choose"
         echo "   'Disable key expiry'. Otherwise the server drops out after 180 days."
     fi
-    echo "== In your tailnet as $(public_host)"
+    local host
+    host=$(public_host)
+    echo "== In your tailnet as $host"
+    # A taken name gets a suffix (jankis-1); every ssh command printed later would then reach
+    # the other device, maybe an older Jankis server.
+    if [[ "$host" != "$HOST_NAME".* ]]; then
+        wait_for_you "Tailscale named this server ${host%%.*}, not $HOST_NAME (name taken)." \
+            "Set HOST_NAME=${host%%.*} in $SETUP_CONF, or remove the other device in the" \
+            "Tailscale admin console and rename this one there. Then run again."
+    fi
 }
 
 # The server's full name in the tailnet, e.g. jankis.tail1234.ts.net.
@@ -340,7 +349,8 @@ CONF
         wait_for_you "Create a GitHub OAuth App:" \
             "GitHub > Settings > Developer settings > OAuth Apps > New OAuth App" \
             "Homepage URL: $public_url" \
-            "Authorization callback URL: $public_url/auth/callback" \
+            "Redirect URI (older forms: Authorization callback URL): $public_url/auth/callback" \
+            "Keep the other options as they are." \
             "Then fill in $missing (docs/server.md explains each) and run again." \
             "Edit with: sudoedit $ENV_FILE"
     fi
@@ -453,6 +463,7 @@ check_installation() {
     echo
     echo "Jankis is ready: https://$(public_host)/mcp"
     echo "Connect your apps and give them the personal instructions: docs/clients.md"
+    echo "Not done yet? Tailscale admin console > Machines > $HOST_NAME > ... > Disable key expiry"
 }
 
 [ "$(id -u)" -eq 0 ] || { echo "Run it as root (or with sudo)."; exit 1; }

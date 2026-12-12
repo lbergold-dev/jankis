@@ -5,6 +5,9 @@ Every app connects to the same address:
 - **Server mode:** `https://<server>.<tailnet>.ts.net/mcp` (`deploy/setup.sh` prints it at the end)
 - **Local mode:** `http://127.0.0.1:8000/mcp` (desktop apps on the same computer only)
 
+A second Jankis server (for example a test server) gets its own connector name, so agents can
+tell the two apart.
+
 In server mode, an app may only log in if it is allowed in `ALLOWED_CLIENTS` in
 `/etc/jankis/jankis.env` (the preset names below). The first time, the app opens a page of your
 server ("Allow"), then GitHub's login. Only your own GitHub account gets in.
@@ -98,8 +101,8 @@ app. The server instructions (your vault's `AGENTS.md`) are a bonus:
 Add the connector once in the web app at claude.ai; it then appears in the desktop and mobile
 apps of the same account too (their menus look slightly different).
 
-1. Plugins > Add > Add custom connector. Name `Jankis`, URL: your server address, no OAuth
-   details needed. The free plan allows one custom connector.
+1. Plugins > Add > Add custom connector. Name `Jankis`, URL: your server address with `/mcp`
+   (see above), no OAuth details needed. The free plan allows one custom connector.
 2. Connect, then confirm on your server's page and log in with GitHub.
 3. Personal instructions: your profile in the bottom left corner > Settings > Your Claude >
    Instructions.
@@ -113,7 +116,7 @@ Steps from the web app at chatgpt.com; the mobile and desktop apps look slightly
 worked with a free account in our test.
 
 1. Plugins > Add > Add custom MCP server. Enter a name (`Jankis`), a description, your server
-   address as URL, and keep OAuth as authentication (the default). You can also upload an icon,
+   address with `/mcp` as URL, and keep OAuth as authentication (the default). You can also upload an icon,
    e.g. `jankis-logo/png/jankis-mark-512.png` from this repository.
 2. Connect, then confirm on your server's page and log in with GitHub.
 3. Personal instructions: your profile in the bottom left corner > Settings > Personalization,

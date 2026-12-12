@@ -14,7 +14,7 @@ Tailscale Funnel ──► your server: Jankis (localhost:8000) ──► vault 
                                                    private GitHub repo (backup)
 ```
 
-**Tested:** Ubuntu 26.04 on a small VPS (1 vCore, 2 GB RAM; Jankis needs about 100 MB).
+**Tested:** Ubuntu 26.04 on small VPSs (1 vCore, 1 and 2 GB RAM; Jankis needs about 100 MB).
 Other Ubuntu versions should work; other systems: see [Other devices](#other-devices).
 **Cost:** the server, about 5 EUR a month, or only electricity on an always-on machine at home
 (see [Other devices](#other-devices)). Tailscale (personal plan) and GitHub are free.
@@ -23,7 +23,8 @@ Other Ubuntu versions should work; other systems: see [Other devices](#other-dev
 ## What you need
 
 1. **An Ubuntu server** where you can log in as `root` with your SSH key. Order the smallest
-   plan of any provider; add your public SSH key when you create it.
+   plan of any provider; add your public SSH key when you create it. The first `ssh` asks you to
+   confirm the server's key: answer `yes` (if your provider shows its fingerprint, compare first).
 2. **A [Tailscale](https://tailscale.com) account**, with Tailscale on your computer. In the
    admin console under DNS, turn on MagicDNS and HTTPS certificates.
 3. **A GitHub account** with two-factor authentication, and an **empty private repository** for
@@ -39,6 +40,7 @@ Other Ubuntu versions should work; other systems: see [Other devices](#other-dev
 
 `deploy/setup.sh` does everything it can and stops at the next step that needs you, with exact
 instructions. Then you run it again. Nothing is done twice, and nothing gets lost when it stops.
+In the commands below, `ops` and `jankis` stand for your `ADMIN_USER` and `HOST_NAME`.
 
 ### 1. Settings
 
@@ -57,7 +59,7 @@ ssh -t root@SERVER_IP nano /etc/jankis/setup.conf
 |---|---|
 | `VAULT_REPO` | SSH address of your vault repo, e.g. `git@github.com:you/jankis-vault.git`; create it first, private and empty (no README) |
 | `TIMEZONE` | decides the date of every stored fact, e.g. `Europe/Berlin` |
-| `HOST_NAME` | name in your tailnet (default `jankis`); also part of the public address |
+| `HOST_NAME` | name in your tailnet (default `jankis`), not used by another device; also part of the public address |
 | `ADMIN_USER` | the only user who may log in over SSH (default `ops`) |
 | `CODE_REPO` | where the code comes from (keep the default) |
 
@@ -106,9 +108,11 @@ The next run writes `/etc/jankis/jankis.env` and stops with your public address.
 GitHub OAuth App (GitHub > Settings > Developer settings > OAuth Apps > New OAuth App):
 
 - Homepage URL: `https://jankis.<tailnet>.ts.net`
-- Authorization callback URL: `https://jankis.<tailnet>.ts.net/auth/callback`
+- Redirect URI (in older forms: Authorization callback URL):
+  `https://jankis.<tailnet>.ts.net/auth/callback`, exactly one, without wildcard matching
 
-Then fill in the settings. `sudoedit` saves the file only when you close the editor:
+Keep the other options as they are (Device Flow off, expiring user access tokens on: Jankis
+renews the login by itself). Then fill in the settings. `sudoedit` saves the file only when you close the editor:
 
 ```bash
 ssh -t ops@jankis sudoedit /etc/jankis/jankis.env
@@ -138,7 +142,8 @@ ok    address   https://jankis.<tailnet>.ts.net/mcp answers 401 (login required)
 All checks passed, 1 with a warning.
 ```
 
-The backup warning goes away after the first backup (every two hours).
+The backup warning goes away after the first backup (every two hours). Within minutes of going
+public, bots start requesting the address; they get 404 or 401, which is expected.
 
 ### 7. Test from outside
 
