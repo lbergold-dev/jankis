@@ -15,6 +15,11 @@ project, and Claude Code knows it at your desk the next morning.
 
 Self-hosted, free and open source, plain Markdown. Your memory, on your server, in your files.
 
+<p align="center">
+  <img src="docs/images/demo.gif" alt="Demo: on the phone, Claude stores that the long runs move to Saturday; at the desk, ChatGPT plans the training week and already knows the long run is on Saturday" width="860">
+</p>
+<p align="center"><sub>Claude on the phone stores it, ChatGPT at the desk knows it: both use the same Jankis server. Demo with a fictional user.</sub></p>
+
 ## Why
 
 I have always been fascinated by personal AI assistants like Jarvis in Iron Man, or, as the dark
@@ -76,14 +81,16 @@ lab-robot | The robot arm her experiments run on. | part_of → phd, uses → ro
 ...
 ```
 
-When Mara asks ChatGPT on her phone to plan next week, it opens `half-marathon` and
-`grasping-paper`, reads the two sections it needs and knows that her intervals start in February
-and the paper is due on 1 March. When she mentions something new, the agent stores it and ends
-its answer with a line like this, so she always sees what was saved:
+On the train, Mara tells Claude on her phone that her long runs move to Saturday. Claude stores
+it and ends its answer with a line like this, so she always sees what was saved:
 
 ```text
 🧠 Saved to running#Routine: long run moved to Saturday
 ```
+
+Back at her desk, she asks ChatGPT to plan her training week. It opens `running` and
+`half-marathon`, reads only the sections it needs, and already knows that the long run is now on
+Saturday. That is the demo at the top of this page.
 
 ## How it works
 
