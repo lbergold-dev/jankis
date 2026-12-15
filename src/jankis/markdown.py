@@ -237,6 +237,28 @@ def split_expired(body: str, today: date) -> tuple[str, str]:
     return _clean_block("\n".join(kept_lines)), "\n".join(expired_lines)
 
 
+def fact_positions(body: str, text: str) -> list[int]:
+    """Positions of the list lines of a section that contain `text`, outside code blocks."""
+    lines = body.splitlines()
+    in_code = _code_block_lines(lines)
+    return [
+        position
+        for position, line in enumerate(lines)
+        if position not in in_code and _FACT_LINE_PATTERN.match(line) and text in line
+    ]
+
+
+def split_fact(body: str, position: int) -> tuple[str, str]:
+    """Split a section into (text to keep, the fact at `position`).
+
+    Like an expired fact, the lines indented below it go with it, and its parent point stays.
+    """
+    lines = body.splitlines()
+    end = _fact_end(lines, position)
+    kept = lines[:position] + lines[end:]
+    return _clean_block("\n".join(kept)), "\n".join(lines[position:end])
+
+
 def _is_expired(line: str, today: date) -> bool:
     dates = [parse_date(text) for text in _EXPIRY_DATE_PATTERN.findall(line)]
     return any(dates) and all(day < today for day in dates if day)

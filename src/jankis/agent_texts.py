@@ -80,9 +80,10 @@ UPDATE_SUMMARY = (
 )
 
 ARCHIVE = (
-    "Move a whole note (no heading) or one section (heading + hash from read_section) to the "
-    "archive: it leaves the map but stays in the history. Use it for finished missions and "
-    "things the user dropped ('I don't use X anymore'). The 🧠 line: as in write_section."
+    "Move a whole note (no heading), one section (heading + hash from read_section) or one "
+    "fact of it (heading + hash + fact) to the archive: it leaves the map but stays in the "
+    "history. Use it for finished missions and things the user dropped ('I don't use X "
+    "anymore'); for a single fact archive only that fact. The 🧠 line: as in write_section."
 )
 
 # Parameter descriptions: short, so even small models pass the right names and values.
@@ -91,8 +92,14 @@ PARAM_NEW_NOTE = "Name of the new note: flat kebab-case, e.g. 'clean-code'."
 PARAM_HEADING = "Section heading without '##', e.g. 'Tooling'."
 PARAM_CONTENT = "The whole section text; facts as list lines '- ...'."
 PARAM_WRITE_HASH = "Hash from read_section. Leave empty when adding a new section."
-PARAM_ARCHIVE_HEADING = "Section to archive. Leave empty to archive the whole note."
-PARAM_ARCHIVE_HASH = "Hash from read_section; needed when archiving a section."
+PARAM_ARCHIVE_HEADING = (
+    "Section to archive or that holds the fact. Leave empty to archive the whole note."
+)
+PARAM_ARCHIVE_HASH = "Hash from read_section; needed when archiving a section or a fact."
+PARAM_ARCHIVE_FACT = (
+    "Part of one list line of the section, to archive only that fact. Leave empty for the "
+    "whole section."
+)
 PARAM_TITLE = "Title of the new note, e.g. 'Clean Code'."
 PARAM_SUMMARY = "One sentence that describes the note in the map."
 PARAM_RELATIONS = "At least one typed link to another note."

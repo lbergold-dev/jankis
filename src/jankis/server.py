@@ -54,6 +54,7 @@ Content = Annotated[str, Field(description=agent_texts.PARAM_CONTENT)]
 WriteHash = Annotated[str, Field(description=agent_texts.PARAM_WRITE_HASH)]
 ArchiveHeading = Annotated[str, Field(description=agent_texts.PARAM_ARCHIVE_HEADING)]
 ArchiveHash = Annotated[str, Field(description=agent_texts.PARAM_ARCHIVE_HASH)]
+ArchiveFact = Annotated[str, Field(description=agent_texts.PARAM_ARCHIVE_FACT)]
 Title = Annotated[str, Field(description=agent_texts.PARAM_TITLE)]
 Summary = Annotated[str, Field(description=agent_texts.PARAM_SUMMARY)]
 Relations = Annotated[list[RelationInput], Field(description=agent_texts.PARAM_RELATIONS)]
@@ -178,14 +179,20 @@ def _register_write_tools(server: FastMCP, vault: Vault) -> None:
 
     @server.tool(description=agent_texts.ARCHIVE, annotations=_REMOVES_CONTENT)
     def archive(
-        note: NoteName, heading: ArchiveHeading = "", expected_hash: ArchiveHash = ""
+        note: NoteName,
+        heading: ArchiveHeading = "",
+        expected_hash: ArchiveHash = "",
+        fact: ArchiveFact = "",
     ) -> str:
         with _agent_friendly_errors():
             if not heading:
+                if fact.strip():  # never archive the whole note when only a fact was meant
+                    raise VaultError("Archiving a fact needs the heading of its section.")
                 vault.archive_note(note)
                 return f"Archived the whole note.\n{confirmation('Archived', note)}"
-            vault.archive_section(note, heading, expected_hash)
-        return f"Archived the section.\n{confirmation('Archived', note, heading)}"
+            vault.archive_section(note, heading, expected_hash, fact)
+        archived = "the fact" if fact.strip() else "the section"
+        return f"Archived {archived}.\n{confirmation('Archived', note, heading)}"
 
 
 def confirmation(action: str, note: str, heading: str = "") -> str:

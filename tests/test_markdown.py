@@ -10,6 +10,7 @@ from jankis.markdown import (
     Relation,
     add_missing_dates,
     contains_section_heading,
+    fact_positions,
     first_line,
     has_invalid_expiry_date,
     newest_added_date,
@@ -17,6 +18,7 @@ from jankis.markdown import (
     render_note,
     section_hash,
     split_expired,
+    split_fact,
 )
 
 EXAMPLE = """---
@@ -115,6 +117,22 @@ def test_first_line_is_shortened() -> None:
     assert first_line("\n\n- short") == "- short"
     long_line = "x" * 200
     assert len(first_line(long_line)) == 80
+
+
+def test_a_fact_is_found_by_a_part_of_its_list_line() -> None:
+    body = "- Go web app [expires: 2027-06-30]\n```text\n- Go in a code block\n```\n- Deep learning"
+    assert fact_positions(body, "Go web") == [0]
+    assert fact_positions(body, "Go") == [0]  # never inside a code block
+    assert fact_positions(body, "- Deep learning") == [4]
+    assert fact_positions(body, "Rust") == []
+
+
+def test_a_fact_takes_its_indented_lines_along_and_leaves_its_parent() -> None:
+    body = "- Keep\n- Thesis\n  - Register\n    - Form A\n  - Write\n- Keep too"
+    assert split_fact(body, 2) == (
+        "- Keep\n- Thesis\n  - Write\n- Keep too",
+        "  - Register\n    - Form A",
+    )
 
 
 def test_detects_section_headings_in_new_text() -> None:

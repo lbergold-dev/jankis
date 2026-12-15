@@ -37,10 +37,12 @@ from jankis.markdown import (
     Section,
     add_missing_dates,
     contains_section_heading,
+    fact_positions,
     parse_note,
     render_note,
     section_hash,
     split_expired,
+    split_fact,
 )
 
 _RELATION_KIND_PATTERN = re.compile(r"[a-z][a-z0-9_]*")
@@ -212,9 +214,14 @@ class Vault:
             path.unlink()
             self._change_log.record("archive_note", name, today)
 
-    def archive_section(self, name: str, heading: str, expected_hash: str) -> None:
-        """Move one section into the archive. Needs the hash, like any other change."""
+    def archive_section(self, name: str, heading: str, expected_hash: str, fact: str = "") -> None:
+        """Move one section into the archive, or only the fact (list line) that contains `fact`.
+
+        Needs the hash, like any other change. A section left empty goes with its heading, as in
+        the daily cleanup.
+        """
         name = note_file_name(name)
+        fact = fact.strip()
         ensure_writable(name)
         heading = heading.strip()
         if heading == GRAPH_CONNECTIONS:
@@ -230,11 +237,25 @@ class Vault:
                 raise VaultError(f"Note '{name}' has no section '## {heading}'.")
             if expected_hash != section_hash(section.body):
                 raise VaultError(f"Section '## {heading}' was changed since you read it.")
+            kept, archived = "", section.body
+            if fact:
+                positions = fact_positions(section.body, fact)
+                if len(positions) != 1:
+                    found = "no list line" if not positions else f"{len(positions)} list lines"
+                    raise VaultError(
+                        f"The fact matches {found} in '## {heading}'. Pass a part of exactly "
+                        "one line, as read_section shows it."
+                    )
+                kept, archived = split_fact(section.body, positions[0])
             today = self._today()
-            archived = f"## {heading} (archived {today.isoformat()})\n{section.body}"
-            self._append_to_archive(name, archived)
-            note.sections.remove(section)
-            self._save_change(name, note, today, "archive_section", f"{name}#{heading}")
+            self._append_to_archive(
+                name, f"## {heading} (archived {today.isoformat()})\n{archived}"
+            )
+            section.body = kept
+            if not kept:
+                note.sections.remove(section)
+            operation = "archive_fact" if fact else "archive_section"
+            self._save_change(name, note, today, operation, f"{name}#{heading}")
 
     def archive_expired(self, name: str) -> None:
         """Move all expired facts of a note into the archive (daily cleanup, no agent involved).

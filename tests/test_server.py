@@ -121,6 +121,33 @@ def test_create_write_read_and_archive(server: FastMCP) -> None:
     assert "python | No longer used" in call(server, "get_graph")
 
 
+def test_archive_can_move_a_single_fact(server: FastMCP) -> None:
+    relations = [{"kind": "part_of", "target": "coding"}]
+    call(
+        server,
+        "create_note",
+        note="python.md",
+        title="Python",
+        summary="Prefs",
+        relations=relations,
+    )
+    content = "- Uses pip\n- Uses uv"
+    written = call(server, "write_section", note="python.md", heading="Tooling", content=content)
+
+    result = call(
+        server,
+        "archive",
+        note="python.md",
+        heading="Tooling",
+        expected_hash=hash_from(written),
+        fact="Uses pip",
+    )
+    assert result.startswith("Archived the fact.")
+    section = call(server, "read_section", note="python.md", heading="Tooling")
+    assert "Uses uv" in section
+    assert "Uses pip" not in section
+
+
 # --- Errors reach the agent as clear messages --------------------------------------------------
 
 
@@ -131,6 +158,7 @@ def test_create_write_read_and_archive(server: FastMCP) -> None:
         ("write_section", {"note": "../x.md", "heading": "X", "content": "- y"}, "note name"),
         ("read_section", {"note": "missing.md", "heading": "X"}, "does not exist"),
         ("archive", {"note": "missing.md", "heading": "X"}, "needs the hash"),
+        ("archive", {"note": "00-me.md", "fact": "x"}, "heading of its section"),
     ],
 )
 def test_errors_are_clear_tool_errors(

@@ -208,6 +208,38 @@ def test_archiving_a_section_needs_its_hash(vault: Vault) -> None:
     assert vault.read_note("python.md").find_section("Old") is not None
 
 
+def test_archived_fact_leaves_its_section_and_lands_in_the_archive(vault: Vault) -> None:
+    content = "- Uses pip\n  - since 2020\n- Uses uv"
+    written = vault.write_section("python.md", "Tools", content, expected_hash=None)
+    vault.archive_section("python.md", "Tools", expected_hash=written.hash, fact="Uses pip")
+
+    section = vault.read_note("python.md").find_section("Tools")
+    assert section is not None
+    assert "Uses uv" in section.body
+    assert "pip" not in section.body
+    assert "since 2020" not in section.body
+    archive_text = (vault.root / "_archive" / "python.md").read_text()
+    assert "## Tools (archived 2026-11-21)" in archive_text
+    assert "- Uses pip" in archive_text
+    assert "since 2020" in archive_text
+
+
+def test_archiving_the_last_fact_removes_its_section(vault: Vault) -> None:
+    written = vault.write_section("python.md", "Old", "- Used pip", expected_hash=None)
+    vault.archive_section("python.md", "Old", expected_hash=written.hash, fact="pip")
+    assert vault.read_note("python.md").find_section("Old") is None
+
+
+@pytest.mark.parametrize(("fact", "found"), [("Rust", "no list line"), ("Uses", "2 list lines")])
+def test_a_fact_to_archive_must_match_exactly_one_line(vault: Vault, fact: str, found: str) -> None:
+    written = vault.write_section("python.md", "Tools", "- Uses pip\n- Uses uv", expected_hash=None)
+    with pytest.raises(VaultError, match=found):
+        vault.archive_section("python.md", "Tools", expected_hash=written.hash, fact=fact)
+    section = vault.read_note("python.md").find_section("Tools")
+    assert section is not None
+    assert section.body.count("- Uses") == 2
+
+
 def test_archived_note_disappears_from_the_list(vault: Vault) -> None:
     vault.create_note("java.md", "Java", "Java notes", [Relation("part_of", "coding")])
     vault.archive_note("java.md")
