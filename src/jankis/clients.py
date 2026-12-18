@@ -79,7 +79,7 @@ CLIENT_PRESETS: dict[str, ClientPreset] = {
             "https://www.cursor.com/agents/mcp/oauth/callback",
             "http://localhost:8787/callback",
         ),
-        source="https://cursor.com/docs/mcp (2026-11-22)",
+        source="https://docs.grok.com/build/agents-window/mcp (2026-12-18)",
     ),
 }
 

@@ -171,7 +171,9 @@ Jankis.
 
 - **Update Jankis:** `ssh ops@jankis 'sudo bash -s' < deploy/update.sh` (after `git pull` on your
   computer). It fetches the new code, restarts the service and runs `jankis check`. The server
-  never updates its code by itself.
+  never updates its code by itself. Apps may keep the old list of tools after an update: reload
+  the tools in the app's connector settings if it offers that (Claude and ChatGPT do), otherwise
+  disconnect and connect Jankis again (Gemini, Antigravity).
 - **Backup:** the server commits and pushes the vault every two hours, only when something
   changed. If no backup succeeded for two days, your agents tell you.
 - **Read your notes in Obsidian:** clone the vault repo on your computer and pull only (for
