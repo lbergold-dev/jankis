@@ -22,15 +22,16 @@ Self-hosted, free and open source, plain Markdown. Your memory, on your server, 
 
 ## A week with Jankis
 
-Mara is a PhD student in robotics. She talks to Claude on her phone, ChatGPT in the browser and
-Claude Code in her lab repository.
+Mara is a PhD student in robotics. She talks to Claude on her phone, also by voice in the car,
+to ChatGPT in the browser and to Claude Code for her lab code.
 
 | | Without Jankis | With Jankis |
 |---|---|---|
-| Monday, her first ChatGPT chat about the thesis she planned with Claude | She explains her topic and the paper deadline again. | ChatGPT reads her `phd` note and starts with her actual question. |
-| Tuesday, on the train | She tells Claude that her long runs move to Saturday. ChatGPT at her desk still plans them on Sunday. | Claude stores it, and ChatGPT plans the week with Saturday runs. That is the demo above. |
-| Wednesday, lab code | Claude Code does not know that she wants small typed scripts instead of notebooks. She told ChatGPT, and each coding tool has its own memory. | Claude Code reads the same `coding` note and writes a typed script. |
-| 2 March, the day after the paper deadline | "Paper due 1 March" stays in memory until the app decides it is outdated, or she deletes it. | The fact had an end date. The daily cleanup has archived it, and no agent plans around it anymore. |
+| Monday, in the car: she brainstorms her thesis with Claude in voice mode | She first has to explain her topic, her robot and what the next chapter should cover. One drive is too short for that, so Claude answers with ideas that would fit any thesis. | Claude reads her thesis notes: the topic, the lab robot, the chapter she is writing and what she already tried. Its ideas build on her actual project, and the good ones go back into the notes, so the next chat, in any app, starts from there. |
+| Tuesday, on the train: her long runs move to Saturday | She tells Claude. At best, Claude's own memory keeps it. | She tells Claude, and Claude stores it in her `running` note. |
+| Thursday: ChatGPT plans her training week | It still puts the long run on Sunday, every week, until she corrects it. | It reads `running` and plans Saturday right away. That is the demo above. |
+| Friday: a new coding project with Claude Code | Claude Code does not know how she works. It sets up a notebook and conda, she fixes it afterwards, and the back and forth costs extra tokens. | Claude Code reads her `coding` and `python` notes and sets the project up her way from the start: uv, ruff, small typed scripts and tests for the data code. No back and forth, so it also costs fewer tokens. |
+| 2 March, the day after the paper deadline | "Paper due 1 March" stays in memory next to everything else that is over, until the app sorts it out by its own rules or she deletes it. | The fact had an end date, so the daily cleanup has archived it. No agent plans around it anymore. |
 
 ## Why
 
@@ -44,7 +45,7 @@ Until a new architecture learns differently, Jankis is my bridge: keep using age
 in whatever app fits, but give all of them one memory that knows you, grows with every
 conversation and stays in your hands. I have used it every day since November 2026, with
 Claude, ChatGPT and Gemini, on my phone and at my desk. Working with agents has become a lot
-better for me since then, and I get things done much faster.
+better for me since then; by my own rough estimate, it has easily tripled my productivity.
 
 ## What you get
 
@@ -233,5 +234,6 @@ step towards a personal AI that really knows you.
 The name comes from Sammy Jankis in the film Memento, a man who cannot form new memories.
 Neither can today's AI models; Jankis keeps the notes for them.
 
-<sub>Mara is fictional. The demo and the graph show real apps and a real Jankis server with her
-made-up notes.</sub>
+<sub>Mara is fictional: I keep my own notes private, which I hope you understand. Her week is close
+to how I use Jankis myself. The demo and the graph show real apps and a real Jankis server with
+her made-up notes.</sub>
