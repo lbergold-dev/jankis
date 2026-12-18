@@ -22,14 +22,23 @@ Other Ubuntu versions should work; other systems: see [Other devices](#other-dev
 
 ## What you need
 
-1. **An Ubuntu server** where you can log in as `root` with your SSH key. Order the smallest
-   plan of any provider; add your public SSH key when you create it. The first `ssh` asks you to
-   confirm the server's key: answer `yes` (if your provider shows its fingerprint, compare first).
-2. **A [Tailscale](https://tailscale.com) account**, with Tailscale on your computer. In the
-   admin console under DNS, turn on MagicDNS and HTTPS certificates.
-3. **A GitHub account** with two-factor authentication, and an **empty private repository** for
-   your vault, e.g. `jankis-vault`.
-4. **This repository on your computer** (the scripts run from there):
+1. **An Ubuntu server** where you can log in as `root` with your SSH key. Jankis runs there day
+   and night, so your phone and cloud apps like ChatGPT reach it even when your computer is off.
+   Order the smallest plan of any provider; add your public SSH key when you create it. The
+   first `ssh` asks you to confirm the server's key: answer `yes` (if your provider shows its
+   fingerprint, compare first).
+2. **A [Tailscale](https://tailscale.com) account**, with Tailscale on your computer. Tailscale
+   is a private network between your devices: you administer the server through it, so no port
+   of the server is open to the internet, and its Funnel gives Jankis a public HTTPS address for
+   your apps ([how Tailscale works](https://tailscale.com/blog/how-tailscale-works),
+   [Funnel](https://tailscale.com/kb/1223/funnel)). In the admin console under DNS, turn on
+   MagicDNS and HTTPS certificates.
+3. **A GitHub account** with two-factor authentication. You log in to Jankis with it, and only
+   your account gets in. And an **empty private repository** for your vault, e.g.
+   `jankis-vault`: the server pushes your notes there every two hours, as a backup. It is ready
+   when its page on GitHub shows only the "Quick setup" instructions.
+4. **This repository on your computer**: the setup script runs from there and is sent to the
+   server.
 
    ```bash
    git clone https://github.com/lbergold-dev/jankis.git
@@ -104,6 +113,8 @@ vault, and if the repository is empty, starts it from the template.
 
 ### 5. Login with GitHub
 
+Jankis keeps no passwords: GitHub checks who you are, and Jankis lets in only your GitHub account
+([what an OAuth App is](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app)).
 The next run writes `/etc/jankis/jankis.env` and stops with your public address. Create a
 GitHub OAuth App (GitHub > Settings > Developer settings > OAuth Apps > New OAuth App):
 
