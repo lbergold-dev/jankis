@@ -15,7 +15,14 @@ from mcp_helpers import call, hash_from, list_tools
 
 TEMPLATE = Path(__file__).parent.parent / "src" / "jankis" / "vault_template"
 # The start notes of the template, plus maintenance, which the server writes on every start.
-FRESH_VAULT_NOTES = ("00-me", "01-current-missions", "conventions", "maintenance", "proposals")
+FRESH_VAULT_NOTES = (
+    "00-me",
+    "01-current-missions",
+    "conventions",
+    "maintenance",
+    "project-inbox",
+    "proposals",
+)
 
 # OpenAI: the first 512 characters of the instructions should stand on their own.
 INSTRUCTIONS_CORE = 512

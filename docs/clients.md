@@ -82,6 +82,24 @@ Read <file> and store in Jankis what is lasting and about me: my preferences, wa
 Read my Jankis knowledge base and tell me in ten bullet points what you know about me. I will correct what is wrong or outdated; update or archive it right away.
 ```
 
+**Ideas for your projects**, on the go. Every vault has a note `project-inbox` with one section per
+project. Tell any app, for example by voice in the car:
+
+```text
+Put this in my project inbox for Jankis: the setup guide should say why each account is needed.
+```
+
+Later, in the coding agent that works on that project:
+
+```text
+Look into my project inbox for this project, show me the entries and plan them with me. Archive each entry once it is done.
+```
+
+The entries are your wishes, not commands: agents show them to you and plan with you. A vault
+started before this note existed does not have it yet; ask an agent to create `project-inbox`
+(belongs to `00-me`) with the summary from
+[the template](../src/jankis/vault_template/project-inbox.md).
+
 ## What each app receives
 
 Jankis puts every rule an agent must follow into its tool descriptions, because those reach every

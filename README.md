@@ -132,8 +132,8 @@ Two ways, and they mix:
 This is my Jankis knowledge base. Read the map, then interview me about what is still missing: who I am, how I work, my goals and current projects. Ask one question at a time, and store my answers.
 ```
 
-More prompts, for importing your notes and for reviewing what is stored:
-[docs/clients.md](docs/clients.md#fill-it-on-purpose).
+More prompts, for importing your notes, reviewing what is stored and dropping ideas for your
+projects into a project inbox on the go: [docs/clients.md](docs/clients.md#fill-it-on-purpose).
 
 ## Get started
 
