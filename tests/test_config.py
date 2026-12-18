@@ -44,7 +44,7 @@ def test_local_mode_has_no_login_and_sensible_defaults(clean_env: Path) -> None:
     assert settings.port == 8000
     assert settings.vault_path.name == "vault"
     assert settings.github is None
-    assert settings.stale_after_days == 120
+    assert settings.stale_after_days == 180
 
 
 def test_missing_mode_is_rejected(clean_env: Path, monkeypatch: pytest.MonkeyPatch) -> None:

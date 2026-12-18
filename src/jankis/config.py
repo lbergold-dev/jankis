@@ -11,7 +11,7 @@ from dotenv import find_dotenv, load_dotenv
 from jankis.clients import CLIENT_PRESETS, redirect_uri_patterns
 
 LOCALHOST = "127.0.0.1"
-DEFAULT_STALE_AFTER_DAYS = 120
+DEFAULT_STALE_AFTER_DAYS = 180
 MIN_JWT_SIGNING_KEY_LENGTH = 32
 _LOOPBACK_HOSTS = {"localhost", "127.0.0.1"}
 
