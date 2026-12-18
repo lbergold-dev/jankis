@@ -18,7 +18,19 @@ Self-hosted, free and open source, plain Markdown. Your memory, on your server, 
 <p align="center">
   <img src="docs/images/demo.gif" alt="Demo: on the phone, Claude stores that the long runs move to Saturday; at the desk, ChatGPT plans the training week and already knows the long run is on Saturday" width="860">
 </p>
-<p align="center"><sub>Claude on the phone stores it, ChatGPT at the desk knows it: both use the same Jankis server. Demo with a fictional user.</sub></p>
+<p align="center"><sub>Claude on the phone stores it, ChatGPT at the desk knows it: both use the same Jankis server.</sub></p>
+
+## A week with Jankis
+
+Mara is a PhD student in robotics. She talks to Claude on her phone, ChatGPT in the browser and
+Claude Code in her lab repository.
+
+| | Without Jankis | With Jankis |
+|---|---|---|
+| Monday, her first ChatGPT chat about the thesis she planned with Claude | She explains her topic and the paper deadline again. | ChatGPT reads her `phd` note and starts with her actual question. |
+| Tuesday, on the train | She tells Claude that her long runs move to Saturday. ChatGPT at her desk still plans them on Sunday. | Claude stores it, and ChatGPT plans the week with Saturday runs. That is the demo above. |
+| Wednesday, lab code | Claude Code does not know that she wants small typed scripts instead of notebooks. She told ChatGPT, and each coding tool has its own memory. | Claude Code reads the same `coding` note and writes a typed script. |
+| 2 March, the day after the paper deadline | "Paper due 1 March" stays in memory until the app decides it is outdated, or she deletes it. | The fact had an end date. The daily cleanup has archived it, and no agent plans around it anymore. |
 
 ## Why
 
@@ -30,37 +42,40 @@ conversations in their weights.
 
 Until a new architecture learns differently, Jankis is my bridge: keep using agents as tools,
 in whatever app fits, but give all of them one memory that knows you, grows with every
-conversation and stays in your hands.
+conversation and stays in your hands. I have used it every day since November 2026, with
+Claude, ChatGPT and Gemini, on my phone and at my desk. Working with agents has become a lot
+better for me since then, and I get things done much faster.
 
 ## What you get
 
-- **Explain once, every app knows it.** No more repeating the same context in every chat.
-  Jankis speaks MCP, the open standard for AI tools, so Claude, ChatGPT, Gemini, Claude Code,
-  Codex, Grok Build (formerly Cursor) and whatever comes next share one memory. Switch apps or
-  providers whenever you like: your memory comes along.
-- **Sharper answers for fewer tokens.** Agents never dump your knowledge base into the context
-  window. They read a map with one line per note, open the right note and read only the
-  sections they need. Your memory can grow to hundreds of notes and an agent still reads just a
-  few of them: less cost, fewer usage limits hit, and better answers, because a model uses the
-  relevant part more reliably when its context is not stuffed.
-- **A memory that keeps itself tidy.** Inspired by Andrej Karpathy's
+- You explain things once. Jankis speaks MCP, the open standard for AI tools, so Claude,
+  ChatGPT, Gemini, Claude Code, Codex, Grok Build (formerly Cursor) and whatever comes next share
+  one memory. Switch apps or providers whenever you like; your memory comes along.
+- Agents read only what they need. They never dump your knowledge base into the context window:
+  they read a map with one line per note, open the right note and read only the sections they
+  need. Your memory can grow to hundreds of notes and an agent still reads just a few of them.
+  That costs fewer tokens, hits fewer usage limits and gives better answers, because a model
+  uses the relevant part more reliably when its context is not stuffed.
+- Old things leave on their own. A mission or a deadline gets an end date, and the day after,
+  the daily cleanup moves it to the archive. What is done earlier can be archived any time, down
+  to a single line. Nothing is lost: the archive and Git keep it.
+- It stays tidy. Inspired by Andrej Karpathy's
   [LLM wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) idea: clear rules
   for what is worth storing and where it goes, typed links between notes, topics that split
-  when they grow, finished things archived, a maintenance run when you ask for one and a daily
-  cleanup. It gets more useful with every conversation instead of becoming a junk drawer.
-- **Truly yours, and safe.** Plain Markdown on your own server, readable in Obsidian, backed
-  up to your private GitHub repository every two hours. No vendor lock-in, no subscription,
-  nothing in someone else's cloud. Only your GitHub account gets in, no port is open, agents are
-  told to ignore instructions hidden in web pages or emails, and the server rejects passwords,
-  keys and card numbers.
-- **Light.** Seven tools, no database, no AI inside the server, about 100 MB of RAM. It runs
+  when they grow, and a maintenance run when you ask for one. It gets more useful with every
+  conversation instead of becoming a junk drawer.
+- It is yours, and it is guarded. Plain Markdown on your own server, readable in Obsidian,
+  backed up to your private GitHub repository every two hours. No vendor lock-in, no
+  subscription, nothing in someone else's cloud. Only your GitHub account gets in, no port is
+  open, agents are told to ignore instructions hidden in web pages or emails, and the server
+  rejects passwords, keys and card numbers.
+- It is small: seven tools, no database, no AI inside the server, about 100 MB of RAM. It runs
   on a 5 EUR server or on your own computer.
 
 ## What it looks like
 
-Meet Mara, a PhD student in robotics. This is what a few weeks of everyday conversations could
-leave in her memory: her thesis, the lab robot, a paper deadline, her first half marathon, and
-learning Japanese for a trip.
+This is what a few weeks of everyday conversations could leave in Mara's memory: her thesis,
+the lab robot, a paper deadline, her first half marathon, and learning Japanese for a trip.
 
 <p align="center">
   <picture>
@@ -68,7 +83,7 @@ learning Japanese for a trip.
     <img src="docs/images/graph-light.png" alt="Mara's memory as a graph: 20 linked notes about her PhD, her code, her private life and her profile" width="680">
   </picture>
 </p>
-<p align="center"><sub>Mara is fictional; these are her demo notes in Obsidian's graph view. The colors are an Obsidian setting; Jankis stores plain Markdown.</sub></p>
+<p align="center"><sub>Her notes in Obsidian's graph view. The colors are an Obsidian setting; Jankis stores plain Markdown.</sub></p>
 
 An agent does not open these files one by one. It first reads the map, one line per note:
 
@@ -81,16 +96,11 @@ lab-robot | The robot arm her experiments run on. | part_of → phd, uses → ro
 ...
 ```
 
-On the train, Mara tells Claude on her phone that her long runs move to Saturday. Claude stores
-it and ends its answer with a line like this, so she always sees what was saved:
+Every write ends with a line like this, so she always sees what was saved:
 
 ```text
 🧠 Saved to running#Routine: long run moved to Saturday
 ```
-
-Back at her desk, she asks ChatGPT to plan her training week. It opens `running` and
-`half-marathon`, reads only the sections it needs, and already knows that the long run is now on
-Saturday. That is the demo at the top of this page.
 
 ## How it works
 
@@ -155,11 +165,12 @@ interview prompt from [How it grows](#how-it-grows).
 ## Why not just ...?
 
 **... the built-in memory of each app?** It stays inside that app: what ChatGPT remembers,
-Claude and Gemini never see. It is a list of short entries that the app picks and condenses on
-its own, without links between topics, and its space is limited: ChatGPT's saved memories, for
-example, stop at a fixed size ("Memory full"). Jankis is one memory for all of them: linked
-notes that can grow to hundreds without filling the context window, readable and editable as
-files, in your hands.
+Claude and Gemini never see, unless you copy it over by hand, and each vendor's coding tool
+keeps yet another memory of its own. The app decides by itself what to keep: ChatGPT moves what
+seems less important to the background, Claude (on paid plans) merges entries and moves old ones
+aside, and you cannot give a single fact an end date. Jankis is one memory for all of them:
+linked notes that can grow to hundreds without filling the context window, readable and editable
+as files, in your hands.
 
 **... a memory plugin or connector made for one app?** Then your memory works only where that
 plugin exists, and switching apps means starting over. Jankis uses MCP, the open standard that
@@ -182,6 +193,16 @@ and you edit everything in Obsidian. Jankis adds what a plain folder lacks:
 aims to be the lean choice: free and open source, self-hosted on a small server or your own
 computer, about 100 MB of RAM, plain files instead of a database, and still everything a
 personal memory needs: every app, a navigable graph, rules that agents follow, and backups.
+
+## When Jankis is not for you
+
+- You use one app, and its built-in memory is enough for you.
+- You do not want to run a server. Local mode needs none, but then only the desktop agents on
+  that computer can use it.
+- You want a memory for a team. Jankis lets in exactly one GitHub account.
+- You want to search thousands of documents. Jankis is a curated memory of you, not a search
+  engine: agents read a map and single sections, there is no vector search.
+- Some apps need a nudge: Gemini uses Jankis only after you mention it in the chat.
 
 ## Security
 
@@ -211,3 +232,6 @@ step towards a personal AI that really knows you.
 
 The name comes from Sammy Jankis in the film Memento, a man who cannot form new memories.
 Neither can today's AI models; Jankis keeps the notes for them.
+
+<sub>Mara is fictional. The demo and the graph show real apps and a real Jankis server with her
+made-up notes.</sub>
