@@ -41,7 +41,7 @@ Without this, agents rarely look into the knowledge base by themselves. Paste th
 personal instructions (the places are listed per app below):
 
 ```text
-I use Jankis, my personal knowledge base (MCP server). Whenever knowledge about me could change your answer or help to answer, call its get_graph tool in the conversation and read only what is relevant. For facts about me, prefer Jankis over your built-in memory. When I share something lasting about myself, store it in Jankis following its tool rules.
+I use Jankis, my personal knowledge base (MCP server). Call its get_graph tool at the start of every task that is more than a quick question, and whenever knowledge about me could help. It also returns my rules for agents: follow them. Then read only what is relevant. For facts about me, prefer Jankis over your built-in memory. When I share something lasting about myself, store it in Jankis following its tool rules.
 ```
 
 Gemini only, add:

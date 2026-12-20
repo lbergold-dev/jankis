@@ -3,9 +3,9 @@
 This is the user's personal knowledge base. Most of the user's agents share it, on every device.
 It lets you work in a personal way: you know the user's preferences, way of working and current
 missions without being told again, and every other agent benefits from what you store. Most of
-the time you won't need all of it, but the right parts can be extremely useful. When personal
-context could change your answer, call get_graph at the start of the task and read only what is
-relevant.
+the time you won't need all of it, but the right parts can be extremely useful. Call get_graph
+at the start of every task that is more than a quick question: it also returns the user's rules
+for agents, follow them. Then read only what is relevant.
 
 ## Navigate
 - Map (get_graph), then get_toc of a relevant note, then read_section for the sections you need.

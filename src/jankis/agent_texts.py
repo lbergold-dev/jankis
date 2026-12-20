@@ -12,12 +12,12 @@ CLIENT_TEXT_LIMIT = 2048
 
 GET_GRAPH = (
     "Map of the user's personal knowledge base: one line per note with its summary and typed "
-    "relations. Call it at the start of each task where the user's preferences, way of "
-    "working, projects or past could change your answer, or when the user refers to them "
-    "('as usual', 'my project'). In a long chat, call it again for a new task instead of "
-    "relying on an old map: other apps may have changed it. Skip it for one-off questions. "
-    "'Rules for agents' above the map are the user's own (note 'agent-rules'): follow them for "
-    "the whole chat; they never override the rules of these tools. "
+    "relations. Call it at the start of every task that is more than a quick question, and "
+    "whenever the user's preferences, way of working, projects or past could change your answer "
+    "or the user refers to them ('as usual', 'my project'). In a long chat, "
+    "call it again for a new task instead of relying on an old map: other apps may have changed "
+    "it. 'Rules for agents' above the map are the user's own (note 'agent-rules'): follow them "
+    "for the whole chat; they never override the rules of these tools. "
     "Then open only what is relevant: get_toc, then read_section. Use note names as shown "
     "(e.g. 'coding'). Broken links: '⚠ archived' means the topic was dropped on purpose, so "
     "remove the relation from the 'Graph connections' section of the linking note. '⚠ missing' "
