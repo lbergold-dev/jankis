@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from jankis.guards import SIZE_LIMITS, GuardError
+from jankis.guards import BASE_FILES, SIZE_LIMITS, GuardError
 from jankis.markdown import Relation
 from jankis.vault import ONE_LINE_LIMIT, Vault, VaultError
 
@@ -247,6 +247,18 @@ def test_archived_note_disappears_from_the_list(vault: Vault) -> None:
 
     assert vault.note_names() == ["log.md", "python.md"]
     assert (vault.root / "_archive" / "java.md").exists()
+
+
+@pytest.mark.parametrize("name", sorted(BASE_FILES))
+def test_a_base_note_cannot_be_archived_as_a_whole(vault: Vault, name: str) -> None:
+    vault.create_note(name, "Base", "A base note", [Relation("belongs_to", "coding")])
+    written = vault.write_section(name, "Old", "- Outdated", expected_hash=None)
+    with pytest.raises(GuardError, match="base note"):
+        vault.archive_note(name)
+    assert name in vault.note_names()
+
+    vault.archive_section(name, "Old", expected_hash=written.hash)  # its sections still can
+    assert vault.read_note(name).find_section("Old") is None
 
 
 def test_no_temporary_files_are_left_behind(vault: Vault) -> None:

@@ -8,7 +8,7 @@ from fastmcp import FastMCP
 
 from jankis.agent_texts import CLIENT_TEXT_LIMIT
 from jankis.config import Mode, Settings
-from jankis.guards import AGENT_RULES_LIMIT, CONVENTIONS_LIMIT
+from jankis.guards import AGENT_RULES_LIMIT, BASE_FILES, CONVENTIONS_LIMIT
 from jankis.server import create_server
 from jankis.template import create_vault
 from mcp_helpers import call, hash_from, list_tools
@@ -49,6 +49,10 @@ def test_agents_md_core_comes_first() -> None:
     core = (TEMPLATE / "AGENTS.md").read_text(encoding="utf-8")[:INSTRUCTIONS_CORE]
     assert "knowledge base" in core
     assert "get_graph" in core
+
+
+def test_every_base_note_comes_with_the_template() -> None:
+    assert {path.name for path in TEMPLATE.iterdir()} >= BASE_FILES
 
 
 def test_conventions_template_fits_its_limit() -> None:

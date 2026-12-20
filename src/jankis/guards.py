@@ -17,6 +17,7 @@ CONVENTIONS_FILE = "conventions.md"
 PROPOSALS_FILE = "proposals.md"
 AGENT_RULES_FILE = "agent-rules.md"
 PROFILE_FILE = "00-me.md"
+MISSIONS_FILE = "01-current-missions.md"
 MAINTENANCE_FILE = "maintenance.md"
 ARCHIVE_FOLDER = "_archive"
 
@@ -41,6 +42,12 @@ _READ_ONLY_NAMES = frozenset(file_name.casefold() for file_name in READ_ONLY_FIL
 # Files for the agents and the knowledge base itself. The daily cleanup skips them; agent-rules
 # would look unused, because agents get it with the map and never open it.
 SYSTEM_FILES = READ_ONLY_FILES | {CONVENTIONS_FILE, PROPOSALS_FILE, AGENT_RULES_FILE}
+
+# The tool texts send every agent to these notes by name, so they must not disappear. Their
+# sections and facts can still be archived.
+BASE_FILES = frozenset(
+    {PROFILE_FILE, MISSIONS_FILE, AGENT_RULES_FILE, CONVENTIONS_FILE, PROPOSALS_FILE}
+)
 
 # Flat vault: plain kebab-case file names, no folders. Example: "00-me.md", "clean-code.md".
 _FILE_NAME_PATTERN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\.md")
@@ -89,6 +96,15 @@ def ensure_writable(name: str) -> None:
     # Normalize first, so 'AGENTS' or 'agents' cannot slip past the check for 'AGENTS.md'.
     if note_file_name(name).casefold() in _READ_ONLY_NAMES:
         raise GuardError(f"'{name}' is read-only for agents.")
+
+
+def ensure_archivable(name: str) -> None:
+    """Reject archiving a base note as a whole."""
+    if note_file_name(name) in BASE_FILES:
+        raise GuardError(
+            f"'{short_note_name(name)}' is a base note and cannot be archived as a whole. "
+            "Archive a section or a fact of it instead."
+        )
 
 
 def ensure_within_size_limit(name: str, text: str) -> None:

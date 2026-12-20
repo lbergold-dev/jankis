@@ -22,6 +22,7 @@ from jankis.guards import (
     CHANGE_LOG_FILE,
     MAINTENANCE_FILE,
     GuardError,
+    ensure_archivable,
     ensure_no_sensitive_data,
     ensure_within_size_limit,
     ensure_writable,
@@ -204,6 +205,7 @@ class Vault:
         """Move a whole note into the archive. It disappears from the map but stays in Git."""
         name = note_file_name(name)
         ensure_writable(name)
+        ensure_archivable(name)
         with self._write_lock:
             path = resolve_vault_file(self.root, name)
             if not path.is_file():

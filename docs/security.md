@@ -54,8 +54,8 @@ code can enforce:
   messages never repeat the secret. Health data is excluded by rule, and other people appear
   only by name and role, with nothing private about them.
 - **Safe files:** only flat note names inside the vault, no symlinks out of it, `AGENTS.md` and
-  `log.md` read-only, size limits for the organizing rules and for titles, headings and
-  summaries. Every change goes into `log.md` and, through the backup, into Git history.
+  `log.md` read-only, base notes like `00-me` and `agent-rules` cannot be archived as a whole,
+  size limits for the rules and for titles, headings and summaries. Every change goes into `log.md` and, through the backup, into Git history.
 
 ## What Jankis does not protect against
 
