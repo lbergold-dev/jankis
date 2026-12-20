@@ -41,8 +41,8 @@ jankis init ~/jankis-vault
 ```
 
 It refuses a folder that already has content, so it never overwrites a vault. Its last line is
-`VAULT_PATH=...` with the full path: copy it into your settings in the next step. The notes `log` and `maintenance` appear
-later: the server creates them when it starts.
+`VAULT_PATH=...` with the full path: copy it into your settings in the next step. The notes `log`
+and `maintenance` appear later: the server creates them when it starts.
 
 ## 3. Settings
 
@@ -86,7 +86,7 @@ Expected (your path may differ):
 
 ```text
 ok    settings  local mode (no login, this machine only)
-ok    vault     /Users/you/jankis-vault, AGENTS.md 1,895 of 2,048 characters
+ok    vault     /Users/you/jankis-vault, AGENTS.md 1,964 of 2,048 characters
 ok    backup    off (GIT_BACKUP=off), nothing to check
 ok    address   http://127.0.0.1:8000/mcp answers
 All checks passed.

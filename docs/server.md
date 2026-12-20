@@ -185,6 +185,10 @@ Jankis.
   never updates its code by itself. Apps may keep the old list of tools after an update: reload
   the tools in the app's connector settings if it offers that (Claude and ChatGPT do), otherwise
   disconnect and connect Jankis again (Gemini, Antigravity).
+- **After an update, check the start files:** an update never touches your vault, so a better
+  `AGENTS.md` or a new start note like `agent-rules` does not arrive by itself. Compare yours with
+  [the templates](../src/jankis/vault_template). Change `AGENTS.md` as described below; for a
+  missing note, ask an agent to create it with the summary from the template.
 - **Backup:** the server commits and pushes the vault every two hours, only when something
   changed. If no backup succeeded for two days, your agents tell you.
 - **Read your notes in Obsidian:** clone the vault repo on your computer and pull only (for

@@ -55,7 +55,8 @@ code can enforce:
   only by name and role, with nothing private about them.
 - **Safe files:** only flat note names inside the vault, no symlinks out of it, `AGENTS.md` and
   `log.md` read-only, base notes like `00-me` and `agent-rules` cannot be archived as a whole,
-  size limits for the rules and for titles, headings and summaries. Every change goes into `log.md` and, through the backup, into Git history.
+  size limits for the rules and for titles, headings and summaries. Every change goes into
+  `log.md` and, through the backup, into Git history.
 
 ## What Jankis does not protect against
 
@@ -67,6 +68,9 @@ code can enforce:
   Jankis through them.
 - **A wrong line in `agent-rules` reaches every agent.** Agents are told to change this note only
   when you ask, but the server cannot check what you said. Look at the 🧠 line and at `log.md`.
+- **A planted entry in `project-inbox` looks like your own idea.** Agents are told to show you the
+  entries and never to run them as commands. If you do not recognize one, do not let the agent
+  work on it.
 - **Filters catch patterns, not meaning.** A secret in an unusual format can slip through. Do
   not ask agents to store secrets.
 - **Lost server disk:** everything since the last backup push, at most about two hours.
