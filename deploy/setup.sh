@@ -313,7 +313,10 @@ CONF
             -m "chore: Start the vault from the Jankis template"
         as_jankis git -C "$VAULT" push --quiet origin HEAD < /dev/null
     fi
-    echo "== Vault ready in $VAULT"
+    local notes
+    notes=$(as_jankis git -C "$VAULT" ls-files '*.md' | wc -l)
+    echo "== Vault ready in $VAULT: $notes Markdown files, last change" \
+        "$(as_jankis git -C "$VAULT" log -1 --format=%cs)"
 }
 
 # --- 6. App settings, service and backup timer ---------------------------------------------
@@ -463,7 +466,11 @@ check_installation() {
     echo
     echo "Jankis is ready: https://$(public_host)/mcp"
     echo "Connect your apps and give them the personal instructions: docs/clients.md"
-    echo "Not done yet? Tailscale admin console > Machines > $HOST_NAME > ... > Disable key expiry"
+    # Tailscale names an expiry date only while key expiry is on; without peers, only this server's.
+    if tailscale status --json --peers=false | grep '"KeyExpiry"' > /dev/null; then
+        echo ">> Still to do: Tailscale admin console > Machines > $HOST_NAME > ... >" \
+            "Disable key expiry. Otherwise the server drops out of your tailnet after 180 days."
+    fi
 }
 
 [ "$(id -u)" -eq 0 ] || { echo "Run it as root (or with sudo)."; exit 1; }

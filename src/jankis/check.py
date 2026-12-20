@@ -13,7 +13,7 @@ from enum import StrEnum
 from jankis.agent_texts import CLIENT_TEXT_LIMIT
 from jankis.backup import BackupError, backup_problem, check_remote, last_success
 from jankis.config import LOCALHOST, ConfigError, Settings, load_settings
-from jankis.guards import CONSTITUTION_FILE
+from jankis.guards import BASE_FILES, CONSTITUTION_FILE, short_note_name
 
 # FastMCP serves the MCP endpoint of its http transport under this path.
 MCP_PATH = "/mcp"
@@ -83,6 +83,12 @@ def _check_vault(settings: Settings) -> Result:
     size = f"{CONSTITUTION_FILE} {length:,} of {CLIENT_TEXT_LIMIT:,} characters"
     if length > CLIENT_TEXT_LIMIT:
         return Result(Status.WARN, "vault", f"{size}: Claude Code cuts it there, so shorten it")
+    missing = sorted(name for name in BASE_FILES if not (settings.vault_path / name).is_file())
+    if missing:
+        names = ", ".join(short_note_name(name) for name in missing)
+        return Result(
+            Status.WARN, "vault", f"start notes missing: {names} (docs/server.md, 'Start files')"
+        )
     return Result(Status.OK, "vault", f"{settings.vault_path}, {size}")
 
 

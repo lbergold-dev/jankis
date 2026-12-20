@@ -156,7 +156,7 @@ a machine at home is not tested yet → [Other devices](docs/server.md#other-dev
 Or let your coding agent (Claude Code, Codex, Grok Build) do it with you:
 
 ```text
-Set up Jankis (https://github.com/lbergold-dev/jankis) on my Ubuntu server <SERVER_IP> by following docs/server.md. First go through "What you need" with me. Run deploy/setup.sh from a local clone again after each step. When a step needs me (a browser, an account, a value), first explain in one or two plain sentences why it is needed, then tell me exactly what to do and wait. Finish only when `jankis check` passes and the outside test answers 401.
+Set up Jankis (https://github.com/lbergold-dev/jankis) on my Ubuntu server <SERVER_IP> by following docs/server.md. First go through "What you need" with me. Run deploy/setup.sh from a local clone again after each step. When a step needs me (a browser, an account, a value), first explain in one or two plain sentences why it is needed, then tell me exactly what to do and wait. I enter secrets only in the editor on the server, never in this chat. Finish only when `jankis check` passes and the outside test answers 401.
 ```
 
 **Local mode:** five minutes, free, but only for desktop agents on the same computer.

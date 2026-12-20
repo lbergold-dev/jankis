@@ -19,6 +19,7 @@ from jankis import check, cli
 from jankis.agent_texts import CLIENT_TEXT_LIMIT
 from jankis.backup import back_up
 from jankis.check import Status, run_checks
+from jankis.guards import BASE_FILES
 
 NOW = datetime(2026, 11, 27, 12, 0)
 PUBLIC_URL = "https://jankis.example.ts.net"
@@ -36,7 +37,10 @@ def remote(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def vault(tmp_path: Path, remote: Path) -> Path:
-    return make_vault(tmp_path, remote)
+    vault = make_vault(tmp_path, remote)
+    for name in BASE_FILES:
+        (vault / name).write_text("# Note\n")
+    return vault
 
 
 def answering_with(status: int) -> type[BaseHTTPRequestHandler]:
@@ -129,6 +133,14 @@ def test_a_missing_agents_file_fails(configured: pytest.MonkeyPatch, vault: Path
     (vault / "AGENTS.md").unlink()
     assert result("vault").status is Status.FAIL
     assert "AGENTS.md is missing" in result("vault").message
+
+
+def test_missing_start_notes_are_named(configured: pytest.MonkeyPatch, vault: Path) -> None:
+    (vault / "agent-rules.md").unlink()
+    (vault / "conventions.md").unlink()
+    result = run_checks(NOW)[1]
+    assert result.status is Status.WARN
+    assert "start notes missing: agent-rules, conventions" in result.message
 
 
 def test_a_long_agents_file_only_warns(configured: pytest.MonkeyPatch, vault: Path) -> None:

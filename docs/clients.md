@@ -113,9 +113,9 @@ does not know where your inbox is, so add this line to your personal instruction
 My "agent inbox" is the note project-inbox in Jankis: ideas for my projects, one section per project.
 ```
 
-A vault started before `agent-rules` and `project-inbox` existed does not have them yet. Ask an
-agent to create them (they belong to `00-me`) with the summaries from
-[the templates](../src/jankis/vault_template).
+A vault started before `agent-rules` and `project-inbox` existed does not have them yet. Add them
+from [the templates](../src/jankis/vault_template): on a server with the command under
+[Start files](server.md#afterwards), in local mode by copying the two files into your vault.
 
 ## What each app receives
 
