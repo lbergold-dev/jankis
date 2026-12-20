@@ -52,6 +52,12 @@ better for me since then; by my own rough estimate, it has easily tripled my pro
 - You explain things once. Jankis speaks MCP, the open standard for AI tools, so Claude,
   ChatGPT, Gemini, Claude Code, Codex, Grok Build (formerly Cursor) and whatever comes next share
   one memory. Switch apps or providers whenever you like; your memory comes along.
+- Your ground rules for agents move with you. How long answers should be, when an agent should
+  contradict you: today that sits in Claude's Instructions, ChatGPT's Custom instructions and
+  Gemini's Personal context, and you start over with every new app. In Jankis it is one short
+  note, `agent-rules`, and every agent gets it as soon as it opens your memory. You change a rule
+  once. If you switch to another provider, the new app only needs the paragraph that points it to
+  Jankis.
 - Agents read only what they need. They never dump your knowledge base into the context window:
   they read a map with one line per note, open the right note and read only the sections they
   need. Your memory can grow to hundreds of notes and an agent still reads just a few of them.
