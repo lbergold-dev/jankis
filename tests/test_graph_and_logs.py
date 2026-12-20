@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from jankis.graph import build_map, build_toc
+from jankis.graph import build_map, build_rules, build_toc
 from jankis.markdown import Relation
 from jankis.vault import Vault
 
@@ -36,6 +36,10 @@ def test_map_has_one_line_per_note_with_summary_and_relations(vault: Vault) -> N
     lines = build_map(vault).splitlines()
     assert "coding | Hub for programming | has_part → python" in lines
     assert any(line.startswith("python | Python preferences | part_of → coding") for line in lines)
+
+
+def test_a_vault_without_agent_rules_shows_none(vault: Vault) -> None:
+    assert build_rules(vault) == ""
 
 
 def test_map_marks_dead_links(vault: Vault) -> None:

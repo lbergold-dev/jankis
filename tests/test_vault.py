@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from jankis.guards import CONVENTIONS_LIMIT, GuardError
+from jankis.guards import SIZE_LIMITS, GuardError
 from jankis.markdown import Relation
 from jankis.vault import ONE_LINE_LIMIT, Vault, VaultError
 
@@ -170,14 +170,15 @@ def test_missing_note_and_section_give_helpful_errors(vault: Vault) -> None:
         vault.read_section("python.md", "Missing")
 
 
-def test_conventions_cannot_grow_beyond_its_limit(vault: Vault) -> None:
-    vault.create_note("conventions.md", "Conventions", "Rules", [Relation("belongs_to", "00-me")])
-    vault.write_section("conventions.md", "Naming", "- Short names", expected_hash=None)
+@pytest.mark.parametrize(("name", "limit"), SIZE_LIMITS.items())
+def test_rule_notes_cannot_grow_beyond_their_limit(vault: Vault, name: str, limit: int) -> None:
+    vault.create_note(name, "Rules", "Rules", [Relation("belongs_to", "00-me")])
+    vault.write_section(name, "Naming", "- Short names", expected_hash=None)
 
-    too_long = "- " + "x" * CONVENTIONS_LIMIT
+    too_long = "- " + "x" * limit
     with pytest.raises(GuardError, match="Consolidate first"):
-        vault.write_section("conventions.md", "More", too_long, expected_hash=None)
-    assert vault.read_note("conventions.md").find_section("More") is None
+        vault.write_section(name, "More", too_long, expected_hash=None)
+    assert vault.read_note(name).find_section("More") is None
 
     # Other notes have no such limit.
     vault.write_section("python.md", "Long", too_long, expected_hash=None)

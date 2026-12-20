@@ -8,7 +8,7 @@ from fastmcp import FastMCP
 
 from jankis.agent_texts import CLIENT_TEXT_LIMIT
 from jankis.config import Mode, Settings
-from jankis.guards import CONVENTIONS_LIMIT
+from jankis.guards import AGENT_RULES_LIMIT, CONVENTIONS_LIMIT
 from jankis.server import create_server
 from jankis.template import create_vault
 from mcp_helpers import call, hash_from, list_tools
@@ -18,6 +18,7 @@ TEMPLATE = Path(__file__).parent.parent / "src" / "jankis" / "vault_template"
 FRESH_VAULT_NOTES = (
     "00-me",
     "01-current-missions",
+    "agent-rules",
     "conventions",
     "maintenance",
     "project-inbox",
@@ -67,6 +68,28 @@ def test_reading_conventions_shows_how_full_it_is(server: FastMCP, tmp_path: Pat
 
     other = call(server, "read_section", note="maintenance", heading="Checklist")
     assert "size:" not in other
+
+
+def test_rules_for_agents_come_with_every_map(server: FastMCP, tmp_path: Path) -> None:
+    assert "Rules for agents" not in call(server, "get_graph")  # nothing to show yet
+
+    empty = call(server, "read_section", note="agent-rules", heading="Rules")
+    length = len((tmp_path / "agent-rules.md").read_text(encoding="utf-8"))
+    assert f"size: agent-rules has {length:,} of {AGENT_RULES_LIMIT:,} characters" in empty
+    call(
+        server,
+        "write_section",
+        note="agent-rules",
+        heading="Rules",
+        content="- Answer in German.",
+        expected_hash=hash_from(empty),
+    )
+
+    rules, graph = call(server, "get_graph").split("\n\n")
+    assert rules.startswith("Rules for agents")
+    assert "- Answer in German." in rules
+    assert "belongs_to" not in rules
+    assert graph.startswith("note | summary | relations")
 
 
 def test_fresh_vault_shows_every_note_without_broken_links(server: FastMCP) -> None:

@@ -116,7 +116,8 @@ An agent first reads the **map** (one line per note: summary and links), then th
 contents of a relevant note, then only the sections it needs. Reading every file "just in
 case" would fill the context window with things that do not matter for the question.
 Writes are checked: a stale write is rejected, sensitive data is rejected, every change is
-logged. The rules for agents live in the tool descriptions, so every app gets them.
+logged. The rules for using Jankis live in the tool descriptions, so every app gets them. Your own
+principles for agents, such as "keep answers short", come with the map.
 
 ## How it grows
 

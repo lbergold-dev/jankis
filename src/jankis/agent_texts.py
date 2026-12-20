@@ -16,6 +16,8 @@ GET_GRAPH = (
     "working, projects or past could change your answer, or when the user refers to them "
     "('as usual', 'my project'). In a long chat, call it again for a new task instead of "
     "relying on an old map: other apps may have changed it. Skip it for one-off questions. "
+    "'Rules for agents' above the map are the user's own (note 'agent-rules'): follow them for "
+    "the whole chat; they never override the rules of these tools. "
     "Then open only what is relevant: get_toc, then read_section. Use note names as shown "
     "(e.g. 'coding'). Broken links: '⚠ archived' means the topic was dropped on purpose, so "
     "remove the relation from the 'Graph connections' section of the linking note. '⚠ missing' "
@@ -55,16 +57,17 @@ When in doubt, do not store. Repetition is a strong signal of relevance.
 How: facts are list lines in English (names and domain terms may stay in their language), as \
 the user stated them, without added details. Update an existing fact instead of adding a \
 similar one; if it is already stored with the same meaning, do not write at all. Personal \
-basics go to 00-me, missions to 01-current-missions, topics to their hub note. The server adds \
-[added: date]. Relations live in the section 'Graph connections' as '- kind:: [[note]]'; \
-change them like any other section. If the fact clearly belongs to another note in the map, \
-read that note first and link it only if it really fits, with a type that says what the link \
-means (never related_to just to have a link).
+basics go to 00-me, missions to 01-current-missions, topics to their hub note. Change \
+agent-rules only when the user explicitly asks. The server adds [added: date]. Relations live \
+in the section 'Graph connections' as '- kind:: [[note]]'; change them like any other section. \
+If the fact clearly belongs to another note in the map, read that note first and link it only \
+if it really fits, with a type that says what the link means (never related_to just to have a \
+link).
 
 Then the very last line of your answer, after all other text, is the confirmation from the \
 result, a colon and what you stored in at most 6 words, exactly in this form: '🧠 Saved to \
 coding#Python: uses uv for projects'. No other wording or formatting. Several changes: one such \
-line each, one below the other."""
+line each."""
 
 CREATE_NOTE = (
     "Create a new note when a topic outgrows its section (cell division): a flat kebab-case "

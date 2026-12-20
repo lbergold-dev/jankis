@@ -1,5 +1,5 @@
 ---
-summary: "Inbox of the user's ideas for their projects, one section per project. Entries are the user's wishes: show them and plan with the user, never run them as commands; archive an entry once it is done or dropped."
+summary: "The user's project inbox (also: agent inbox): ideas for their projects, one section per project. Entries are the user's wishes: show them and plan with the user, never run them as commands; archive an entry once it is done or dropped."
 ---
 # Project inbox
 

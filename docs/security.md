@@ -65,6 +65,8 @@ code can enforce:
   recovery codes safe.
 - **Someone using your logged-in apps** (an open ChatGPT session on a borrowed device) can use
   Jankis through them.
+- **A wrong line in `agent-rules` reaches every agent.** Agents are told to change this note only
+  when you ask, but the server cannot check what you said. Look at the 🧠 line and at `log.md`.
 - **Filters catch patterns, not meaning.** A secret in an unusual format can slip through. Do
   not ask agents to store secrets.
 - **Lost server disk:** everything since the last backup push, at most about two hours.

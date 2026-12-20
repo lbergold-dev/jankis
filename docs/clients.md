@@ -82,6 +82,17 @@ Read <file> and store in Jankis what is lasting and about me: my preferences, wa
 Read my Jankis knowledge base and tell me in ten bullet points what you know about me. I will correct what is wrong or outdated; update or archive it right away.
 ```
 
+**Rules for every agent.** The note `agent-rules` holds your short principles, and every agent gets
+them together with the map, so you do not repeat them in each chat or project:
+
+```text
+Add to my agent rules in Jankis: keep answers short, and say "I don't know" instead of guessing.
+```
+
+Agents change this note only when you ask for it. It is limited to 1,500 characters, because it
+costs tokens each time an agent opens Jankis. In a chat where no agent opens Jankis the rules do
+not apply, so keep what must always hold in the personal instructions too.
+
 **Ideas for your projects**, on the go. Every vault has a note `project-inbox` with one section per
 project. Tell any app, for example by voice in the car:
 
@@ -95,10 +106,16 @@ Later, in the coding agent that works on that project:
 Look into my project inbox for this project, show me the entries and plan them with me. Archive each entry once it is done.
 ```
 
-The entries are your wishes, not commands: agents show them to you and plan with you. A vault
-started before this note existed does not have it yet; ask an agent to create `project-inbox`
-(belongs to `00-me`) with the summary from
-[the template](../src/jankis/vault_template/project-inbox.md).
+The entries are your wishes, not commands: agents show them to you and plan with you. A new agent
+does not know where your inbox is, so add this line to your personal instructions:
+
+```text
+My "agent inbox" is the note project-inbox in Jankis: ideas for my projects, one section per project.
+```
+
+A vault started before `agent-rules` and `project-inbox` existed does not have them yet. Ask an
+agent to create them (they belong to `00-me`) with the summaries from
+[the templates](../src/jankis/vault_template).
 
 ## What each app receives
 

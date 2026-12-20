@@ -6,7 +6,12 @@ look without opening anything. The table of contents is the second step: what is
 
 from dataclasses import dataclass
 
-from jankis.guards import CONSTITUTION_FILE, note_file_name, short_note_name
+from jankis.guards import (
+    AGENT_RULES_FILE,
+    CONSTITUTION_FILE,
+    note_file_name,
+    short_note_name,
+)
 from jankis.markdown import GRAPH_CONNECTIONS, Relation, first_line
 from jankis.vault import Vault
 
@@ -17,6 +22,7 @@ _MAP_HEADER = (
     "(⚠ archived = linked note was archived on purpose; ⚠ missing = it does not exist)"
 )
 _NO_SUMMARY = "(no summary yet)"
+_RULES_HEADER = "Rules for agents, written by the user (note agent-rules):"
 
 
 @dataclass(frozen=True)
@@ -35,6 +41,19 @@ class _LinkChecker:
         if note in self.active:
             return ""
         return ARCHIVED_MARK if note in self.archived else MISSING_MARK
+
+
+def build_rules(vault: Vault) -> str:
+    """The user's rules for agents, shown above the map. Empty without the note or any rule.
+
+    Agents open a note only when they think it matters, so rules for every chat come by themselves.
+    """
+    if AGENT_RULES_FILE not in vault.note_names():
+        return ""
+    sections = vault.read_note(AGENT_RULES_FILE).sections
+    rules = [section.body for section in sections if section.heading != GRAPH_CONNECTIONS]
+    text = "\n".join(body for body in rules if body)
+    return f"{_RULES_HEADER}\n{text}" if text else ""
 
 
 def build_map(vault: Vault) -> str:

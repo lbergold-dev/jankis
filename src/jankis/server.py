@@ -18,11 +18,10 @@ from jankis import agent_texts
 from jankis.auth import create_auth_provider
 from jankis.backup import backup_warning
 from jankis.config import LOCALHOST, ConfigError, Mode, Settings, load_settings
-from jankis.graph import build_map, build_toc
+from jankis.graph import build_map, build_rules, build_toc
 from jankis.guards import (
     CONSTITUTION_FILE,
-    CONVENTIONS_FILE,
-    CONVENTIONS_LIMIT,
+    SIZE_LIMITS,
     GuardError,
     note_file_name,
     short_note_name,
@@ -119,9 +118,10 @@ def _register_read_tools(server: FastMCP, vault: Vault, git_backup: bool) -> Non
     @server.tool(description=agent_texts.GET_GRAPH, annotations=_READ_ONLY)
     def get_graph() -> str:
         with _agent_friendly_errors():
-            graph = build_map(vault)
+            rules, graph = build_rules(vault), build_map(vault)
         warning = backup_warning(vault.root, datetime.now()) if git_backup else ""
-        return f"{warning}\n{graph}" if warning else graph
+        answer = f"{rules}\n\n{graph}" if rules else graph
+        return f"{warning}\n{answer}" if warning else answer
 
     @server.tool(description=agent_texts.GET_TOC, annotations=_READ_ONLY)
     def get_toc(note: NoteName) -> str:
@@ -136,12 +136,13 @@ def _register_read_tools(server: FastMCP, vault: Vault, git_backup: bool) -> Non
 
 
 def _size_line(vault: Vault, note: str) -> str:
-    """For conventions only: how full it is, so the agent sees its room before changing a rule.
-    Models count characters badly, so the server tells them."""
-    if note_file_name(note) != CONVENTIONS_FILE:
+    """For notes with a limit: how full they are, so the agent sees its room before changing a
+    rule. Models count characters badly, so the server tells them."""
+    limit = SIZE_LIMITS.get(note_file_name(note))
+    if limit is None:
         return ""
     return (
-        f"size: conventions has {vault.note_length(note):,} of {CONVENTIONS_LIMIT:,} characters\n"
+        f"size: {short_note_name(note)} has {vault.note_length(note):,} of {limit:,} characters\n"
     )
 
 
