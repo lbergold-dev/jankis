@@ -49,12 +49,18 @@ def test_invalid_relation_type_is_rejected(vault: Vault) -> None:
 
 
 @pytest.mark.parametrize(
-    "target", ["Coding Notes", "", "00-me\r## Stolen", "00-me password: hunter2"]
+    "target",
+    ["Coding Notes", "", "00-me\r## Stolen", "00-me password: hunter2", "skills/../x", "skills/"],
 )
-def test_relation_targets_must_be_note_names(vault: Vault, target: str) -> None:
+def test_relation_targets_must_be_notes_or_skills(vault: Vault, target: str) -> None:
     with pytest.raises(GuardError, match="note name") as error:
         vault.create_note("leak.md", "Leak", "Ok", [Relation("part_of", target)])
     assert "hunter2" not in str(error.value)
+
+
+def test_a_note_can_link_to_a_skill(vault: Vault) -> None:
+    vault.create_note("java.md", "Java", "Java notes", [Relation("uses", "skills/java-style")])
+    assert vault.read_note("java.md").relations == [Relation("uses", "skills/java-style")]
 
 
 # --- Writing -----------------------------------------------------------------------------------

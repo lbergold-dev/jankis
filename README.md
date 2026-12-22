@@ -76,7 +76,7 @@ better for me since then; by my own rough estimate, it has easily tripled my pro
   subscription, nothing in someone else's cloud. Only your GitHub account gets in, no port is
   open, agents are told to ignore instructions hidden in web pages or emails, and the server
   rejects passwords, keys and card numbers.
-- It is small: seven tools, no database, no AI inside the server, about 100 MB of RAM. It runs
+- It is small: nine tools, no database, no AI inside the server, about 100 MB of RAM. It runs
   on a 5 EUR server or on your own computer.
 
 ## What it looks like

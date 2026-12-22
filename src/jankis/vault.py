@@ -27,6 +27,7 @@ from jankis.guards import (
     ensure_within_size_limit,
     ensure_writable,
     is_note_name,
+    is_skill_link,
     note_file_name,
     resolve_vault_file,
 )
@@ -379,5 +380,8 @@ def _check_one_line(field_name: str, value: str) -> None:
 def _check_relation(relation: Relation) -> None:
     if not _RELATION_KIND_PATTERN.fullmatch(relation.kind):
         raise GuardError("A relation type must be snake_case, e.g. 'part_of'.")
-    if not is_note_name(relation.target):
-        raise GuardError("A relation target must be a note name, e.g. 'coding' (kebab-case).")
+    if not (is_note_name(relation.target) or is_skill_link(relation.target)):
+        raise GuardError(
+            "A relation target must be a note name, e.g. 'coding' (kebab-case), or a skill, "
+            "e.g. 'skills/goodnotes'."
+        )

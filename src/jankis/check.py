@@ -14,6 +14,7 @@ from jankis.agent_texts import CLIENT_TEXT_LIMIT
 from jankis.backup import BackupError, backup_problem, check_remote, last_success
 from jankis.config import LOCALHOST, ConfigError, Settings, load_settings
 from jankis.guards import BASE_FILES, CONSTITUTION_FILE, short_note_name
+from jankis.skills import load_skills
 
 # FastMCP serves the MCP endpoint of its http transport under this path.
 MCP_PATH = "/mcp"
@@ -89,6 +90,10 @@ def _check_vault(settings: Settings) -> Result:
         return Result(
             Status.WARN, "vault", f"start notes missing: {names} (docs/server.md, 'Start files')"
         )
+    skills = load_skills(settings.vault_path)
+    if skills.broken:
+        problems = "; ".join(f"{name}: {reason}" for name, reason in skills.broken.items())
+        return Result(Status.WARN, "vault", f"skills that cannot be loaded: {problems}")
     return Result(Status.OK, "vault", f"{settings.vault_path}, {size}")
 
 

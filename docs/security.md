@@ -57,6 +57,9 @@ code can enforce:
   `log.md` read-only, base notes like `00-me` and `agent-rules` cannot be archived as a whole,
   size limits for the rules and for titles, headings and summaries. Every change goes into
   `log.md` and, through the backup, into Git history.
+- **Skills are read-only for agents.** Only someone with access to the server can add or change
+  one. Jankis serves nothing but the files inside the skill's folder and refuses a skill with a
+  symlink. It never runs a script itself.
 
 ## What Jankis does not protect against
 
@@ -68,6 +71,9 @@ code can enforce:
   Jankis through them.
 - **A wrong line in `agent-rules` reaches every agent.** Agents are told to change this note only
   when you ask, but the server cannot check what you said. Look at the 🧠 line and at `log.md`.
+- **A bad skill.** Agents follow the text of a skill and may run its scripts in your app or on your
+  computer. Read a skill before you add it, above all one from the internet. The filter for
+  sensitive data does not check skills.
 - **A planted entry in `project-inbox` looks like your own idea.** Agents are told to show you the
   entries and never to run them as commands. If you do not recognize one, do not let the agent
   work on it.

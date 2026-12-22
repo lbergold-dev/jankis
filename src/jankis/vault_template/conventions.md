@@ -9,6 +9,7 @@ summary: Rules for organizing the knowledge base (relation types, naming, splitt
 ## Relation types
 - Choose the type that describes the link best, in snake_case. Before inventing one, check the map: if a type with the same meaning exists, reuse it (prefers_over, not also likes_more).
 - One direction only: write a link once, in the more specific note, so that "note type target" reads as a sentence (python part_of coding). Never add the reverse (has_part) too: the map lists every link, and Obsidian draws it both ways.
+- A skill is linked like a note, with its folder: studies uses [[skills/goodnotes]]. Write the link in the note whose topic the skill serves; skills hold no links themselves.
 - Common examples: part_of (python part_of coding), belongs_to (coding belongs_to 00-me), prefers_over (uv prefers_over pip), related_to (only when nothing fits better).
 
 ## Naming and splitting

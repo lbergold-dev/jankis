@@ -226,6 +226,15 @@ Jankis.
 - **Read your notes in Obsidian:** clone the vault repo on your computer and pull only (for
   example with the Obsidian Git plugin, auto pull on, commit and push off). Never edit there:
   only the server writes.
+- **Add or change a skill** (what skills are: [clients.md](clients.md#skills)): copy its folder to the
+  server, here `my-skill` from the current folder. The next backup includes it.
+
+  ```bash
+  COPYFILE_DISABLE=1 tar -cz --exclude .DS_Store my-skill | ssh ops@jankis 'sudo -u jankis sh -c "mkdir -p /var/lib/jankis/vault/skills && tar -xz -C /var/lib/jankis/vault/skills"'
+  ```
+
+  This adds and replaces files. A file you removed from the skill stays on the server until you
+  delete it there.
 - **Edit `AGENTS.md`:** on the server only (`sudoedit /var/lib/jankis/vault/AGENTS.md`), then
   `sudo systemctl restart jankis`.
 

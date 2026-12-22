@@ -20,6 +20,7 @@ PROFILE_FILE = "00-me.md"
 MISSIONS_FILE = "01-current-missions.md"
 MAINTENANCE_FILE = "maintenance.md"
 ARCHIVE_FOLDER = "_archive"
+SKILLS_FOLDER = "skills"
 
 # conventions is the agents' organizing manual and may change freely. A hard limit keeps it
 # short: once it is full, rules can only be merged or sharpened, never piled up.
@@ -51,6 +52,8 @@ BASE_FILES = frozenset(
 
 # Flat vault: plain kebab-case file names, no folders. Example: "00-me.md", "clean-code.md".
 _FILE_NAME_PATTERN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\.md")
+# How a note links to a skill: with its folder, so a note may have the same name.
+_SKILL_LINK_PATTERN = re.compile(rf"{SKILLS_FOLDER}/[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
 class GuardError(Exception):
@@ -120,6 +123,11 @@ def ensure_within_size_limit(name: str, text: str) -> None:
 def is_note_name(name: str) -> bool:
     """True for a note name the way links write it ('coding'), with or without '.md'."""
     return _is_allowed_file_name(name if name.endswith(".md") else f"{name}.md")
+
+
+def is_skill_link(target: str) -> bool:
+    """True for a link to a skill, e.g. 'skills/goodnotes'."""
+    return bool(_SKILL_LINK_PATTERN.fullmatch(target))
 
 
 def _is_allowed_file_name(file_name: str) -> bool:

@@ -28,6 +28,7 @@ from jankis.guards import (
 )
 from jankis.maintenance import start_daily_cleanup
 from jankis.markdown import Relation
+from jankis.skills import MAIN_FILE, VaultSkillsProvider, pack_skill, read_skill_file
 from jankis.vault import Vault, VaultError
 
 SERVER_NAME = "jankis"
@@ -39,10 +40,10 @@ _REMOVES_CONTENT = ToolAnnotations(read_only_hint=False, destructive_hint=True)
 
 
 class RelationInput(BaseModel):
-    """A typed link from the new note to another note."""
+    """A typed link from the new note to another note or a skill."""
 
     kind: str = Field(description="snake_case relation type, e.g. 'part_of'")
-    target: str = Field(description="note name without .md, e.g. 'coding'")
+    target: str = Field(description="note name, e.g. 'coding', or skill, e.g. 'skills/goodnotes'")
 
 
 # Tool parameters with a short description each (texts in agent_texts.py).
@@ -57,6 +58,9 @@ ArchiveFact = Annotated[str, Field(description=agent_texts.PARAM_ARCHIVE_FACT)]
 Title = Annotated[str, Field(description=agent_texts.PARAM_TITLE)]
 Summary = Annotated[str, Field(description=agent_texts.PARAM_SUMMARY)]
 Relations = Annotated[list[RelationInput], Field(description=agent_texts.PARAM_RELATIONS)]
+SkillName = Annotated[str, Field(description=agent_texts.PARAM_SKILL)]
+SkillFile = Annotated[str, Field(description=agent_texts.PARAM_SKILL_FILE)]
+SkillPart = Annotated[int, Field(description=agent_texts.PARAM_SKILL_PART)]
 
 
 def create_server(settings: Settings, vault: Vault | None = None) -> FastMCP:
@@ -72,8 +76,10 @@ def create_server(settings: Settings, vault: Vault | None = None) -> FastMCP:
         auth=auth,
         icons=server_icons(),
         website_url=WEBSITE_URL,
+        providers=[VaultSkillsProvider(vault.root)],
     )
     _register_read_tools(server, vault, settings.git_backup)
+    _register_skill_tools(server, vault)
     _register_write_tools(server, vault)
     _register_prompts(server, vault)
     return server
@@ -144,6 +150,20 @@ def _size_line(vault: Vault, note: str) -> str:
     return (
         f"size: {short_note_name(note)} has {vault.note_length(note):,} of {limit:,} characters\n"
     )
+
+
+def _register_skill_tools(server: FastMCP, vault: Vault) -> None:
+    """For apps that cannot load real skills yet, and for scripts, which need a real folder."""
+
+    @server.tool(description=agent_texts.READ_SKILL, annotations=_READ_ONLY)
+    def read_skill(skill: SkillName, file: SkillFile = MAIN_FILE, part: SkillPart = 1) -> str:
+        with _agent_friendly_errors():
+            return read_skill_file(vault.root, skill, file, part)
+
+    @server.tool(description=agent_texts.GET_SKILL_PACKAGE, annotations=_READ_ONLY)
+    def get_skill_package(skill: SkillName) -> str:
+        with _agent_friendly_errors():
+            return pack_skill(vault.root, skill)
 
 
 def _register_write_tools(server: FastMCP, vault: Vault) -> None:

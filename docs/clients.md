@@ -132,6 +132,30 @@ app. The server instructions (your vault's `AGENTS.md`) are a bonus:
 
 `jankis check` warns when `AGENTS.md` grows beyond 2,048 characters.
 
+## Skills
+
+A skill is a folder with instructions for one kind of task, often with scripts, in the open
+[Agent Skills](https://agentskills.io) format: `skills/<name>/SKILL.md` in your vault, plus any other
+files. The map lists every skill with the start of its description, and a note can link to one
+(`- uses:: [[skills/<name>]]`), so agents load a fitting skill by themselves.
+
+To add or change one, copy the folder into `skills/` of your vault
+([on a server](server.md#afterwards)). Jankis serves it at once, without a restart. Agents can read
+skills but not change them. Hidden files and `.zip` files are not served. If a skill is broken, the
+map and `jankis check` say why.
+
+What we saw with a test server in December 2026:
+
+| App | Instructions | Scripts |
+|---|---|---|
+| Claude, Claude Code | as a real skill | yes, from the skill package |
+| Antigravity | through the tool `read_skill` | yes, from the skill package |
+| ChatGPT | through the tool `read_skill` | only small ones, rebuilt by the agent |
+| Gemini app | through the tool `read_skill` | no, it runs no code |
+
+The skill package is the whole folder as one long text (tool `get_skill_package`). The app has to
+save it as a file, then the agent unpacks it and runs the scripts from there.
+
 ## Claude (web, desktop, mobile) — tested
 
 Add the connector once in the web app at claude.ai; it then appears in the desktop and mobile
@@ -228,7 +252,7 @@ Command "MCP: Add Server" → "HTTP (HTTP or Server-Sent Events)" → the Jankis
 }
 ```
 
-In local mode VS Code connected and found all seven tools; the "Local" chat mode shows the Jankis
+In local mode VS Code connected and found all tools; the "Local" chat mode shows the Jankis
 logo in its tool picker. In server mode VS Code should open the login in the browser on the first
 connection (not tested yet); allow `vscode` in `ALLOWED_CLIENTS`.
 

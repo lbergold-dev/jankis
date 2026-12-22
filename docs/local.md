@@ -86,7 +86,7 @@ Expected (your path may differ):
 
 ```text
 ok    settings  local mode (no login, this machine only)
-ok    vault     /Users/you/jankis-vault, AGENTS.md 1,964 of 2,048 characters
+ok    vault     /Users/you/jankis-vault, AGENTS.md 2,037 of 2,048 characters
 ok    backup    off (GIT_BACKUP=off), nothing to check
 ok    address   http://127.0.0.1:8000/mcp answers
 All checks passed.

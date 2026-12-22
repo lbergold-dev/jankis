@@ -151,6 +151,14 @@ def test_a_long_agents_file_only_warns(configured: pytest.MonkeyPatch, vault: Pa
     assert check.all_passed(run_checks(NOW))
 
 
+def test_a_skill_that_cannot_be_loaded_is_named(
+    configured: pytest.MonkeyPatch, vault: Path
+) -> None:
+    (vault / "skills" / "empty").mkdir(parents=True)
+    assert result("vault").status is Status.WARN
+    assert "empty: A skill must contain SKILL.md" in result("vault").message
+
+
 def test_server_mode_names_the_allowed_clients(server_mode: pytest.MonkeyPatch) -> None:
     server_mode.setattr(check, "_http_status", lambda _: 401)
     assert result("settings").message == "server mode, clients: claude, chatgpt"

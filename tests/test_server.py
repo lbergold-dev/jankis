@@ -24,6 +24,8 @@ TOOL_NAMES = {
     "create_note",
     "update_summary",
     "archive",
+    "read_skill",
+    "get_skill_package",
 }
 
 
@@ -41,7 +43,7 @@ def server(vault_path: Path) -> FastMCP:
 # --- Setup -------------------------------------------------------------------------------------
 
 
-def test_server_offers_exactly_the_seven_tools(server: FastMCP) -> None:
+def test_server_offers_exactly_these_tools(server: FastMCP) -> None:
     assert {tool.name for tool in list_tools(server)} == TOOL_NAMES
 
 
