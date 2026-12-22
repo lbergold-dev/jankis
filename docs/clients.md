@@ -17,7 +17,7 @@ server ("Allow"), then GitHub's login. Only your own GitHub account gets in.
 | Claude (web, desktop, iPhone, iPad) | `claude` | tested |
 | Claude Code via a claude.ai connector | `claude` | tested |
 | ChatGPT (web, also with a free account) | `chatgpt` | tested |
-| Gemini app | `gemini` | tested, mention Jankis once per chat |
+| Gemini app | `gemini` | tested, write `@Jankis` once per chat |
 | Antigravity | `antigravity` | tested |
 | Claude Code with its own MCP config | `claude-code` | tested |
 | Codex | `codex` | not tested |
@@ -47,11 +47,11 @@ I use Jankis, my personal knowledge base (MCP server). Call its get_graph tool a
 Gemini only, add:
 
 ```text
-If the Jankis app is not available in this chat, remind me in one short line at the top of your response to mention Jankis.
+If the Jankis app is not available in this chat, remind me in one short line at the top of your response to write @Jankis.
 ```
 
-Gemini uses a custom connector reliably only after you mention it in the chat: write `Jankis`
-or `@Jankis` once, and it stays available for that chat. If another app behaves the same way (it
+Gemini uses a custom connector reliably only after you mention it in the chat: write `@Jankis`
+once, and it stays available for that chat. If another app behaves the same way (it
 only uses Jankis when you switch it on or mention it), use the same trick: add a line like the
 one above, with that app's way of switching Jankis on, so the agent reminds you in every new chat
 where Jankis could matter.
@@ -144,11 +144,11 @@ To add or change one, copy the folder into `skills/` of your vault
 skills but not change them. Hidden files and `.zip` files are not served. If a skill is broken, the
 map and `jankis check` say why.
 
-What we saw with a test server in December 2026:
+Tested in December 2026:
 
 | App | Instructions | Scripts |
 |---|---|---|
-| Claude, Claude Code | as a real skill | yes, from the skill package |
+| Claude, Claude Code | as a real skill or through the tool `read_skill` | yes, from the skill package |
 | Antigravity | through the tool `read_skill` | yes, from the skill package |
 | ChatGPT | through the tool `read_skill` | only small ones, rebuilt by the agent |
 | Gemini app | through the tool `read_skill` | no, it runs no code |
@@ -194,10 +194,10 @@ help says custom connectors need a personal Google account.
    server URL, then log in.
 2. Personal instructions: the settings gear in the bottom left corner > Personal context > Add
    personal context. Paste the text above together with the Gemini line.
-3. Mention Jankis once in each chat that needs your knowledge, e.g. "Jankis: plan my week" (or
-   `@Jankis`); then it is available for the rest of that chat. Without it, Gemini decides by
-   itself whether to use custom connectors, and in tests it mostly did not. No setting changes
-   that; the Gemini line makes it remind you.
+3. Write `@Jankis` once in each chat that needs your knowledge, e.g. "@Jankis plan my week"; then
+   it is available for the rest of that chat. The plain name often works too, but in one test Gemini
+   got stuck with it. Without either, Gemini decides by itself whether to use custom connectors, and
+   in tests it mostly did not. No setting changes that; the Gemini line makes it remind you.
 
 ## Antigravity — tested
 

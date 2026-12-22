@@ -210,7 +210,8 @@ personal memory needs: every app, a navigable graph, rules that agents follow, a
 - You want a memory for a team. Jankis lets in exactly one GitHub account.
 - You want to search thousands of documents. Jankis is a curated memory of you, not a search
   engine: agents read a map and single sections, there is no vector search.
-- Some apps need a nudge: Gemini uses Jankis only after you mention it in the chat.
+- Some apps need a nudge: Gemini uses Jankis only after you mention it in the chat, best as
+  `@Jankis`.
 
 ## Security
 
