@@ -69,7 +69,7 @@ def test_storage_rules_are_part_of_the_write_tool(server: FastMCP) -> None:
 
 
 def test_maintenance_note_has_the_same_text_as_the_prompt(server: FastMCP) -> None:
-    section = call(server, "read_section", note="maintenance", heading="Checklist")
+    section = call(server, "read_section", note="maintenance", section="Checklist")
     checklist = section.removeprefix(f"hash: {hash_from(section)}\n\n")
     assert checklist == prompt_text(server, "maintenance") == agent_texts.MAINTENANCE
 
@@ -77,7 +77,7 @@ def test_maintenance_note_has_the_same_text_as_the_prompt(server: FastMCP) -> No
 def test_maintenance_note_is_in_the_map_and_read_only(server: FastMCP) -> None:
     assert f"maintenance | {agent_texts.MAINTENANCE_SUMMARY} | —" in call(server, "get_graph")
     with pytest.raises(ToolError, match="read-only"):
-        call(server, "write_section", note="maintenance", heading="Checklist", content="- Skip")
+        call(server, "write_section", note="maintenance", section="Checklist", content="- Skip")
 
 
 def test_maintenance_note_is_renewed_on_every_start(vault_path: Path) -> None:
@@ -100,23 +100,23 @@ def test_create_write_read_and_archive(server: FastMCP) -> None:
         summary="Python prefs",
         relations=relations,
     )
-    call(server, "write_section", note="python.md", heading="Tooling", content="- Uses uv")
+    call(server, "write_section", note="python.md", section="Tooling", content="- Uses uv")
 
     assert "python | Python prefs | part_of → coding ⚠ missing" in call(server, "get_graph")
     assert "- Tooling: - Uses uv" in call(server, "get_toc", note="python.md")
 
-    section = call(server, "read_section", note="python.md", heading="Tooling")
+    section = call(server, "read_section", note="python.md", section="Tooling")
     updated = call(
         server,
         "write_section",
         note="python.md",
-        heading="Tooling",
+        section="Tooling",
         content="- Uses uv\n- Uses ruff",
         expected_hash=hash_from(section),
     )
     assert "- Uses ruff" in updated
 
-    call(server, "archive", note="python.md", heading="Tooling", expected_hash=hash_from(updated))
+    call(server, "archive", note="python.md", section="Tooling", expected_hash=hash_from(updated))
     assert "Tooling" not in call(server, "get_toc", note="python.md")
 
     call(server, "update_summary", note="python.md", summary="No longer used")
@@ -134,18 +134,18 @@ def test_archive_can_move_a_single_fact(server: FastMCP) -> None:
         relations=relations,
     )
     content = "- Uses pip\n- Uses uv"
-    written = call(server, "write_section", note="python.md", heading="Tooling", content=content)
+    written = call(server, "write_section", note="python.md", section="Tooling", content=content)
 
     result = call(
         server,
         "archive",
         note="python.md",
-        heading="Tooling",
+        section="Tooling",
         expected_hash=hash_from(written),
         fact="Uses pip",
     )
     assert result.startswith("Archived the fact.")
-    section = call(server, "read_section", note="python.md", heading="Tooling")
+    section = call(server, "read_section", note="python.md", section="Tooling")
     assert "Uses uv" in section
     assert "Uses pip" not in section
 
@@ -156,11 +156,11 @@ def test_archive_can_move_a_single_fact(server: FastMCP) -> None:
 @pytest.mark.parametrize(
     ("tool", "arguments", "message"),
     [
-        ("write_section", {"note": "AGENTS.md", "heading": "X", "content": "- y"}, "read-only"),
-        ("write_section", {"note": "../x.md", "heading": "X", "content": "- y"}, "note name"),
-        ("read_section", {"note": "missing.md", "heading": "X"}, "does not exist"),
-        ("archive", {"note": "missing.md", "heading": "X"}, "needs the hash"),
-        ("archive", {"note": "00-me.md", "fact": "x"}, "heading of its section"),
+        ("write_section", {"note": "AGENTS.md", "section": "X", "content": "- y"}, "read-only"),
+        ("write_section", {"note": "../x.md", "section": "X", "content": "- y"}, "note name"),
+        ("read_section", {"note": "missing.md", "section": "X"}, "does not exist"),
+        ("archive", {"note": "missing.md", "section": "X"}, "needs the hash"),
+        ("archive", {"note": "00-me.md", "fact": "x"}, "needs its section"),
     ],
 )
 def test_errors_are_clear_tool_errors(
@@ -168,6 +168,16 @@ def test_errors_are_clear_tool_errors(
 ) -> None:
     with pytest.raises(ToolError, match=message):
         call(server, tool, **arguments)
+
+
+def test_an_unknown_parameter_never_archives_the_whole_note(server: FastMCP) -> None:
+    """An app with an old tool list still sends 'heading'. Without a section, archive means the
+    whole note, so the call must fail instead of ignoring the unknown name."""
+    relations = [{"kind": "part_of", "target": "coding"}]
+    call(server, "create_note", note="python", title="P", summary="Prefs", relations=relations)
+    with pytest.raises(ToolError, match="heading"):
+        call(server, "archive", note="python", heading="Tooling")
+    assert "python | Prefs" in call(server, "get_graph")
 
 
 def test_secret_is_rejected_without_being_echoed(server: FastMCP) -> None:
@@ -181,7 +191,7 @@ def test_secret_is_rejected_without_being_echoed(server: FastMCP) -> None:
     )
     with pytest.raises(ToolError) as error:
         call(
-            server, "write_section", note="wifi.md", heading="Access", content="- password: hunter2"
+            server, "write_section", note="wifi.md", section="Access", content="- password: hunter2"
         )
     assert "hunter2" not in str(error.value)
 
@@ -276,8 +286,8 @@ def test_tools_accept_note_names_as_shown_in_the_map(server: FastMCP) -> None:
         summary="Hub",
         relations=[{"kind": "belongs_to", "target": "00-me"}],
     )
-    call(server, "write_section", note="coding", heading="Style", content="- Clean code")
-    assert "Clean code" in call(server, "read_section", note="coding", heading="Style")
+    call(server, "write_section", note="coding", section="Style", content="- Clean code")
+    assert "Clean code" in call(server, "read_section", note="coding", section="Style")
     assert "coding: Hub" in call(server, "get_toc", note="coding.md")
 
 

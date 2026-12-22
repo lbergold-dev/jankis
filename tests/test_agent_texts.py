@@ -67,24 +67,24 @@ def test_conventions_template_names_the_limit_of_the_server() -> None:
 
 def test_reading_conventions_shows_how_full_it_is(server: FastMCP, tmp_path: Path) -> None:
     length = len((tmp_path / "conventions.md").read_text(encoding="utf-8"))
-    rules = call(server, "read_section", note="conventions", heading="Changing a rule")
+    rules = call(server, "read_section", note="conventions", section="Changing a rule")
     assert f"size: conventions has {length:,} of {CONVENTIONS_LIMIT:,} characters" in rules
 
-    other = call(server, "read_section", note="maintenance", heading="Checklist")
+    other = call(server, "read_section", note="maintenance", section="Checklist")
     assert "size:" not in other
 
 
 def test_rules_for_agents_come_with_every_map(server: FastMCP, tmp_path: Path) -> None:
     assert "Rules for agents" not in call(server, "get_graph")  # nothing to show yet
 
-    empty = call(server, "read_section", note="agent-rules", heading="Rules")
+    empty = call(server, "read_section", note="agent-rules", section="Rules")
     length = len((tmp_path / "agent-rules.md").read_text(encoding="utf-8"))
     assert f"size: agent-rules has {length:,} of {AGENT_RULES_LIMIT:,} characters" in empty
     call(
         server,
         "write_section",
         note="agent-rules",
-        heading="Rules",
+        section="Rules",
         content="- Answer in German.",
         expected_hash=hash_from(empty),
     )
@@ -133,14 +133,14 @@ def test_write_tools_return_the_confirmation_line(server: FastMCP) -> None:
     )
     assert "confirmation: 🧠 Saved to coding" in created
 
-    written = call(server, "write_section", note="coding", heading="Style", content="- Clean")
+    written = call(server, "write_section", note="coding", section="Style", content="- Clean")
     assert "confirmation: 🧠 Saved to coding#Style" in written
 
     summary = call(server, "update_summary", note="coding", summary="Programming hub")
     assert "confirmation: 🧠 Saved to coding#summary" in summary
 
     archived = call(
-        server, "archive", note="coding", heading="Style", expected_hash=hash_from(written)
+        server, "archive", note="coding", section="Style", expected_hash=hash_from(written)
     )
     assert "confirmation: 🧠 Archived coding#Style" in archived
 

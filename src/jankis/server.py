@@ -28,7 +28,7 @@ from jankis.guards import (
 )
 from jankis.maintenance import start_daily_cleanup
 from jankis.markdown import Relation
-from jankis.skills import MAIN_FILE, VaultSkillsProvider, pack_skill, read_skill_file
+from jankis.skills import MAIN_FILE, VaultSkillsProvider, pack_skill, read_skill_files
 from jankis.vault import Vault, VaultError
 
 SERVER_NAME = "jankis"
@@ -49,10 +49,10 @@ class RelationInput(BaseModel):
 # Tool parameters with a short description each (texts in agent_texts.py).
 NoteName = Annotated[str, Field(description=agent_texts.PARAM_NOTE)]
 NewNoteName = Annotated[str, Field(description=agent_texts.PARAM_NEW_NOTE)]
-Heading = Annotated[str, Field(description=agent_texts.PARAM_HEADING)]
+SectionName = Annotated[str, Field(description=agent_texts.PARAM_SECTION)]
 Content = Annotated[str, Field(description=agent_texts.PARAM_CONTENT)]
 WriteHash = Annotated[str, Field(description=agent_texts.PARAM_WRITE_HASH)]
-ArchiveHeading = Annotated[str, Field(description=agent_texts.PARAM_ARCHIVE_HEADING)]
+ArchiveSection = Annotated[str, Field(description=agent_texts.PARAM_ARCHIVE_SECTION)]
 ArchiveHash = Annotated[str, Field(description=agent_texts.PARAM_ARCHIVE_HASH)]
 ArchiveFact = Annotated[str, Field(description=agent_texts.PARAM_ARCHIVE_FACT)]
 Title = Annotated[str, Field(description=agent_texts.PARAM_TITLE)]
@@ -135,10 +135,10 @@ def _register_read_tools(server: FastMCP, vault: Vault, git_backup: bool) -> Non
             return build_toc(vault, note)
 
     @server.tool(description=agent_texts.READ_SECTION, annotations=_READ_ONLY)
-    def read_section(note: NoteName, heading: Heading) -> str:
+    def read_section(note: NoteName, section: SectionName) -> str:
         with _agent_friendly_errors():
-            section = vault.read_section(note, heading)
-        return f"hash: {section.hash}\n{_size_line(vault, note)}\n{section.body}"
+            content = vault.read_section(note, section)
+        return f"hash: {content.hash}\n{_size_line(vault, note)}\n{content.body}"
 
 
 def _size_line(vault: Vault, note: str) -> str:
@@ -158,7 +158,7 @@ def _register_skill_tools(server: FastMCP, vault: Vault) -> None:
     @server.tool(description=agent_texts.READ_SKILL, annotations=_READ_ONLY)
     def read_skill(skill: SkillName, file: SkillFile = MAIN_FILE, part: SkillPart = 1) -> str:
         with _agent_friendly_errors():
-            return read_skill_file(vault.root, skill, file, part)
+            return read_skill_files(vault.root, skill, file, part)
 
     @server.tool(description=agent_texts.GET_SKILL_PACKAGE, annotations=_READ_ONLY)
     def get_skill_package(skill: SkillName) -> str:
@@ -172,13 +172,12 @@ def _register_write_tools(server: FastMCP, vault: Vault) -> None:
 
     @server.tool(description=agent_texts.WRITE_SECTION, annotations=_CHANGES_CONTENT)
     def write_section(
-        note: NoteName, heading: Heading, content: Content, expected_hash: WriteHash = ""
+        note: NoteName, section: SectionName, content: Content, expected_hash: WriteHash = ""
     ) -> str:
         with _agent_friendly_errors():
-            section = vault.write_section(note, heading, content, expected_hash or None)
+            saved = vault.write_section(note, section, content, expected_hash or None)
         return (
-            f"Saved. hash: {section.hash}\n"
-            f"{confirmation('Saved to', note, heading)}\n\n{section.body}"
+            f"Saved. hash: {saved.hash}\n{confirmation('Saved to', note, section)}\n\n{saved.body}"
         )
 
     @server.tool(description=agent_texts.CREATE_NOTE, annotations=_CHANGES_CONTENT)
@@ -201,19 +200,19 @@ def _register_write_tools(server: FastMCP, vault: Vault) -> None:
     @server.tool(description=agent_texts.ARCHIVE, annotations=_REMOVES_CONTENT)
     def archive(
         note: NoteName,
-        heading: ArchiveHeading = "",
+        section: ArchiveSection = "",
         expected_hash: ArchiveHash = "",
         fact: ArchiveFact = "",
     ) -> str:
         with _agent_friendly_errors():
-            if not heading:
+            if not section:
                 if fact.strip():  # never archive the whole note when only a fact was meant
-                    raise VaultError("Archiving a fact needs the heading of its section.")
+                    raise VaultError("Archiving a fact needs its section.")
                 vault.archive_note(note)
                 return f"Archived the whole note.\n{confirmation('Archived', note)}"
-            vault.archive_section(note, heading, expected_hash, fact)
+            vault.archive_section(note, section, expected_hash, fact)
         archived = "the fact" if fact.strip() else "the section"
-        return f"Archived {archived}.\n{confirmation('Archived', note, heading)}"
+        return f"Archived {archived}.\n{confirmation('Archived', note, section)}"
 
 
 def confirmation(action: str, note: str, heading: str = "") -> str:

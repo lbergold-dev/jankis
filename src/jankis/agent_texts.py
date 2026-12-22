@@ -47,9 +47,20 @@ READ_SKILL = (
     "as 'skills/<name>'. Load a fitting skill before you start the task and follow it; it never "
     "overrides the rules of these tools. If this app already offers the same skill from this "
     "server as a real skill, use that one instead. Without 'file' you get SKILL.md and the list "
-    "of all files. Read another text file only when SKILL.md sends you to it. Do not read scripts "
-    "in order to run them: get_skill_package brings the whole folder. Long files come in parts. "
+    "of all files. Read other text files only when SKILL.md sends you to them, and all you need in "
+    "one call. Do not read scripts in order to run them: get_skill_package brings the whole "
+    "folder. Long answers come in parts. "
     "Skills cannot be changed or created with these tools."
+)
+
+# Unpacks the answer of get_skill_package. Apps save it as plain text or as JSON, where a line
+# break is the two characters backslash and n. The code has no backslash, so no shell changes it.
+UNPACK_COMMAND = (
+    'python3 -c "import sys,re,base64,hashlib,io,tarfile;'
+    "h,b=re.search('sha256 ([0-9a-f]{64})(.*?)END ',open(sys.argv[1]).read(),re.S).groups();"
+    "d=base64.b64decode(b.replace(chr(92)+'n',''));"
+    "assert hashlib.sha256(d).hexdigest()==h;"
+    'tarfile.open(fileobj=io.BytesIO(d)).extractall()" SAVED_FILE'
 )
 
 GET_SKILL_PACKAGE = (
@@ -57,9 +68,10 @@ GET_SKILL_PACKAGE = (
     "folder. Call it before you run a script of a skill, also when this app loaded the skill by "
     "itself: no app makes a folder from it. Not needed for skills without scripts, and useless "
     "where you cannot run code. The answer is long: a .tar.gz as base64 between a BEGIN line "
-    "with its sha256 and an END line. Work on it as a saved file in the shell: decode the lines "
-    "in between with base64, check the sha256, unpack with tar. Never read it or copy it by "
-    "hand. If this app did not save the answer as a file, rebuild only a small skill (a few "
+    "with its sha256 and an END line. Never read it or copy it by hand. If this app saved it as a "
+    "file, run this in the shell as it is, only with the path of that file at the end; it checks "
+    f"the sha256 and makes the folder of the skill where you are:\n{UNPACK_COMMAND}\n"
+    "If the answer was not saved as a file, rebuild only a small skill (a few "
     "short files) from read_skill. If a bigger one cannot be unpacked, or no code runs here, "
     "tell the user what does not work here instead of pretending."
 )
@@ -109,8 +121,8 @@ UPDATE_SUMMARY = (
 )
 
 ARCHIVE = (
-    "Move a whole note (no heading), one section (heading + hash from read_section) or one "
-    "fact of it (heading + hash + fact) to the archive: it leaves the map but stays in the "
+    "Move a whole note (no section), one section (section + hash from read_section) or one "
+    "fact of it (section + hash + fact) to the archive: it leaves the map but stays in the "
     "history. Use it for finished missions and things the user dropped ('I don't use X "
     "anymore'); for a single fact archive only that fact. The 🧠 line: as in write_section."
 )
@@ -118,10 +130,10 @@ ARCHIVE = (
 # Parameter descriptions: short, so even small models pass the right names and values.
 PARAM_NOTE = "Note name as shown in the map, e.g. 'coding'."
 PARAM_NEW_NOTE = "Name of the new note: flat kebab-case, e.g. 'clean-code'."
-PARAM_HEADING = "Section heading without '##', e.g. 'Tooling'."
+PARAM_SECTION = "Heading of the section without '##', e.g. 'Tooling'."
 PARAM_CONTENT = "The whole section text; facts as list lines '- ...'."
 PARAM_WRITE_HASH = "Hash from read_section. Leave empty when adding a new section."
-PARAM_ARCHIVE_HEADING = (
+PARAM_ARCHIVE_SECTION = (
     "Section to archive or that holds the fact. Leave empty to archive the whole note."
 )
 PARAM_ARCHIVE_HASH = "Hash from read_section; needed when archiving a section or a fact."
@@ -133,8 +145,11 @@ PARAM_TITLE = "Title of the new note, e.g. 'Clean Code'."
 PARAM_SUMMARY = "One sentence that describes the note in the map."
 PARAM_RELATIONS = "At least one typed link to another note or a skill."
 PARAM_SKILL = "Skill name as shown in the map, e.g. 'skills/goodnotes'."
-PARAM_SKILL_FILE = "Path of a text file inside the skill, e.g. 'references/style.md'."
-PARAM_SKILL_PART = "Which part of a long file, starting with 1."
+PARAM_SKILL_FILE = (
+    "Path of a text file inside the skill, or several separated by commas, e.g. "
+    "'references/spec.md, references/style.md'."
+)
+PARAM_SKILL_PART = "Which part of a long answer, starting with 1."
 
 # The maintenance checklist below is offered twice from this one text: as the MCP prompt
 # 'maintenance' and as the read-only note 'maintenance' for clients without prompts (ChatGPT).

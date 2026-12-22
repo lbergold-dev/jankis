@@ -4,6 +4,10 @@ import asyncio
 import base64
 import hashlib
 import io
+import json
+import shlex
+import subprocess
+import sys
 import tarfile
 from pathlib import Path
 
@@ -12,6 +16,7 @@ from fastmcp import Client, FastMCP
 from fastmcp.exceptions import ToolError
 from fastmcp.skills import SkillsClientExtension
 
+from jankis.agent_texts import UNPACK_COMMAND
 from jankis.config import Mode, Settings
 from jankis.server import create_server
 from jankis.skills import PART_LENGTH, load_skills
@@ -88,17 +93,28 @@ def test_apps_with_skill_support_get_real_skills(server: FastMCP, notebook: Path
 @pytest.mark.parametrize("name", ["skills/notebook", "notebook"])
 def test_the_text_comes_with_the_list_of_files(server: FastMCP, notebook: Path, name: str) -> None:
     header, files, text = call(server, "read_skill", skill=name).split("\n", 2)
-    assert header == "notebook/SKILL.md, part 1 of 1"
+    assert header == "notebook, part 1 of 1"
     assert files == (
         f"files: SKILL.md ({len(skill_text('notebook'))}), scripts/write.py ({len(SCRIPT)}), "
         "templates/a4.pdf (binary)"
     )
-    assert text == f"\n{skill_text('notebook')}"
+    assert text == f"\n=== SKILL.md ===\n{skill_text('notebook')}"
 
 
 def test_other_text_files_can_be_read(server: FastMCP, notebook: Path) -> None:
     answer = call(server, "read_skill", skill="notebook", file="scripts/write.py")
-    assert answer == f"notebook/scripts/write.py, part 1 of 1\n\n{SCRIPT}"
+    assert answer == f"notebook, part 1 of 1\n\n=== scripts/write.py ===\n{SCRIPT}"
+
+
+def test_several_files_come_in_one_answer(server: FastMCP, notebook: Path) -> None:
+    write(notebook / "style.md", "Blue titles.\n")
+    answer = call(server, "read_skill", skill="notebook", file="style.md, scripts/write.py")
+    assert answer == (
+        "notebook, part 1 of 1\n\n=== style.md ===\nBlue titles.\n"
+        f"\n\n=== scripts/write.py ===\n{SCRIPT}"
+    )
+    with pytest.raises(ToolError, match="has no text file 'none.md'"):
+        call(server, "read_skill", skill="notebook", file="style.md,none.md")
 
 
 def test_a_long_file_comes_in_parts_without_a_gap(server: FastMCP, notebook: Path) -> None:
@@ -107,10 +123,10 @@ def test_a_long_file_comes_in_parts_without_a_gap(server: FastMCP, notebook: Pat
     answers = [
         call(server, "read_skill", skill="notebook", file="long.md", part=part) for part in (1, 2)
     ]
-    assert answers[1].startswith("notebook/long.md, part 2 of 2\n\n")
+    assert answers[1].startswith("notebook, part 2 of 2\n\n")
     parts = [answer.split("\n\n", 1)[1] for answer in answers]
     assert len(parts[0]) == PART_LENGTH
-    assert "".join(parts) == text
+    assert "".join(parts) == f"=== long.md ===\n{text}"
 
 
 def test_the_package_unpacks_to_the_same_folder(server: FastMCP, notebook: Path) -> None:
@@ -121,6 +137,20 @@ def test_the_package_unpacks_to_the_same_folder(server: FastMCP, notebook: Path)
     with tarfile.open(fileobj=io.BytesIO(data)) as tar:
         unpacked = {entry.name: tar.extractfile(entry).read() for entry in tar}
     assert unpacked == {f"notebook/{path}": content for path, content in NOTEBOOK_FILES.items()}
+
+
+@pytest.mark.parametrize("save", [str, lambda text: json.dumps({"result": text})])
+def test_the_unpack_command_works_on_a_saved_answer(
+    server: FastMCP, notebook: Path, tmp_path: Path, save
+) -> None:
+    """Apps save the long answer as plain text or as JSON."""
+    package = call(server, "get_skill_package", skill="notebook")
+    write(tmp_path / "answer.txt", save(package))
+    _python, *arguments, _file = shlex.split(UNPACK_COMMAND)
+    subprocess.run([sys.executable, *arguments, "answer.txt"], cwd=tmp_path, check=True)
+    folder = tmp_path / "notebook"
+    unpacked = {p.relative_to(folder).as_posix(): p.read_bytes() for p in folder.rglob("*.*")}
+    assert unpacked == NOTEBOOK_FILES
 
 
 # --- Nothing outside the skill ------------------------------------------------------------------

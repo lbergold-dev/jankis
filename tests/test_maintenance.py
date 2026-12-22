@@ -210,19 +210,19 @@ def server(vault: Vault) -> FastMCP:
 
 
 def test_the_note_starts_the_pause(vault: Vault, server: FastMCP) -> None:
-    call(server, "read_section", note="maintenance", heading="Checklist")
-    call(server, "read_section", note="missions", heading="Exams")
+    call(server, "read_section", note="maintenance", section="Checklist")
+    call(server, "read_section", note="missions", section="Exams")
     assert vault.access_log.last_reads() == {}
 
 
 def test_the_prompt_starts_the_pause(vault: Vault, server: FastMCP) -> None:
     prompt_text(server, "maintenance")
-    call(server, "read_section", note="missions", heading="Exams")
+    call(server, "read_section", note="missions", section="Exams")
     assert vault.access_log.last_reads() == {}
 
 
 def test_normal_reads_count(vault: Vault, server: FastMCP) -> None:
-    call(server, "read_section", note="missions", heading="Exams")
+    call(server, "read_section", note="missions", section="Exams")
     assert list(vault.access_log.last_reads()) == ["missions.md#Exams"]
 
 

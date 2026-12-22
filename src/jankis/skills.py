@@ -4,7 +4,7 @@ A skill is a folder `skills/<name>/` with a SKILL.md (open standard, https://age
 An app gets it in one of three ways:
 
 - as a real skill, if the app can load skills from a server: VaultSkillsProvider
-- as text through a tool, one file at a time: read_skill_file
+- as text through a tool: read_skill_files
 - as one packed text, so that its scripts can run from a real folder: pack_skill
 
 The folders are read again for every request (a few milliseconds), so a change on disk is served
@@ -70,20 +70,30 @@ def load_skills(vault_root: Path) -> Skills:
     return skills
 
 
-def read_skill_file(vault_root: Path, name: str, file: str, part: int) -> str:
-    """One text file of a skill, in parts. SKILL.md comes with the list of all files."""
-    skill = _find_skill(vault_root, name)
-    text = _as_text(skill.files.get(file, b""))
-    if file not in skill.files or text is None:
-        raise VaultError(f"'{skill.name}' has no text file '{file}'. Files: {_file_list(skill)}")
-    parts = max(1, -(-len(text) // PART_LENGTH))  # rounded up
-    if not 1 <= part <= parts:
-        raise VaultError(f"'{file}' has {parts} part(s), there is no part {part}.")
+def read_skill_files(vault_root: Path, name: str, files: str, part: int) -> str:
+    """One text file of a skill or several (separated by commas), in parts.
 
-    header = f"{skill.name}/{file}, part {part} of {parts}"
-    if file == MAIN_FILE:
+    Several at once save the agent a call each. SKILL.md comes with the list of all files.
+    """
+    skill = _find_skill(vault_root, name)
+    paths = [path.strip() for path in files.split(",")]
+    texts = []
+    for path in paths:
+        text = _as_text(skill.files.get(path, b""))
+        if path not in skill.files or text is None:
+            raise VaultError(
+                f"'{skill.name}' has no text file '{path}'. Files: {_file_list(skill)}"
+            )
+        texts.append(f"=== {path} ===\n{text}")
+    answer = "\n\n".join(texts)
+    parts = -(-len(answer) // PART_LENGTH)  # rounded up
+    if not 1 <= part <= parts:
+        raise VaultError(f"'{files}' has {parts} part(s), there is no part {part}.")
+
+    header = f"{skill.name}, part {part} of {parts}"
+    if MAIN_FILE in paths:
         header += f"\nfiles: {_file_list(skill)}"
-    return f"{header}\n\n{text[(part - 1) * PART_LENGTH : part * PART_LENGTH]}"
+    return f"{header}\n\n{answer[(part - 1) * PART_LENGTH : part * PART_LENGTH]}"
 
 
 def pack_skill(vault_root: Path, name: str) -> str:
