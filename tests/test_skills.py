@@ -27,11 +27,16 @@ def skill_text(name: str, description: str = DESCRIPTION, body: str = "# How\nBe
     return f"---\nname: {name}\ndescription: {description}\n---\n\n{body}\n"
 
 
+def write(path: Path, text: str) -> None:
+    """As bytes: write_text would change the line ends on Windows."""
+    path.write_bytes(text.encode("utf-8"))
+
+
 @pytest.fixture
 def vault_path(tmp_path: Path) -> Path:
     vault = tmp_path / "vault"
     vault.mkdir()
-    (vault / "AGENTS.md").write_text("# Rules\n")
+    write(vault / "AGENTS.md", "# Rules\n")
     return vault
 
 
@@ -41,11 +46,11 @@ def notebook(vault_path: Path) -> Path:
     folder = vault_path / "skills" / "notebook"
     for subfolder in ("scripts", "templates", ".git"):
         (folder / subfolder).mkdir(parents=True)
-    (folder / "SKILL.md").write_text(skill_text("notebook"))
-    (folder / "scripts" / "write.py").write_text(SCRIPT)
+    write(folder / "SKILL.md", skill_text("notebook"))
+    write(folder / "scripts" / "write.py", SCRIPT)
     (folder / "templates" / "a4.pdf").write_bytes(PDF)
     for left_out in (".DS_Store", "scripts/.DS_Store", ".git/config", "old.zip", "OLD2.ZIP"):
-        (folder / left_out).write_text("junk")
+        write(folder / left_out, "junk")
     return folder
 
 
@@ -98,7 +103,7 @@ def test_other_text_files_can_be_read(server: FastMCP, notebook: Path) -> None:
 
 def test_a_long_file_comes_in_parts_without_a_gap(server: FastMCP, notebook: Path) -> None:
     text = "".join(f"line {number}\n" for number in range(8_000))
-    (notebook / "long.md").write_text(text)
+    write(notebook / "long.md", text)
     answers = [
         call(server, "read_skill", skill="notebook", file="long.md", part=part) for part in (1, 2)
     ]
@@ -150,7 +155,7 @@ def test_a_part_that_does_not_exist_is_rejected(server: FastMCP, notebook: Path,
 def test_a_symlink_keeps_the_skill_from_loading(
     server: FastMCP, notebook: Path, tmp_path: Path
 ) -> None:
-    (tmp_path / "secret.txt").write_text("outside")
+    write(tmp_path / "secret.txt", "outside")
     (notebook / "innocent.txt").symlink_to(tmp_path / "secret.txt")
     assert real_skills(server) == {}
     with pytest.raises(ToolError, match="cannot be loaded: it contains a symlink: innocent.txt"):
@@ -160,7 +165,7 @@ def test_a_symlink_keeps_the_skill_from_loading(
 def test_a_linked_skill_folder_is_not_loaded(vault_path: Path, tmp_path: Path) -> None:
     outside = tmp_path / "outside"
     outside.mkdir()
-    (outside / "SKILL.md").write_text(skill_text("outside"))
+    write(outside / "SKILL.md", skill_text("outside"))
     (vault_path / "skills").mkdir()
     (vault_path / "skills" / "outside").symlink_to(outside)
     assert "symlink" in load_skills(vault_path).broken["outside"]
@@ -176,7 +181,7 @@ def test_the_map_lists_skills_below_the_notes(server: FastMCP, notebook: Path) -
 
 
 def test_a_long_description_is_cut_in_the_map(server: FastMCP, notebook: Path) -> None:
-    (notebook / "SKILL.md").write_text(skill_text("notebook", description="word " * 200))
+    write(notebook / "SKILL.md", skill_text("notebook", description="word " * 200))
     line = call(server, "get_graph").splitlines()[-1]
     text = line.removeprefix("skills/notebook | ")
     assert text.endswith("word …")
@@ -201,10 +206,10 @@ def test_links_to_skills_are_checked(server: FastMCP, notebook: Path) -> None:
 def test_changes_on_disk_are_served_without_a_restart(server: FastMCP, notebook: Path) -> None:
     assert "Be brief." in call(server, "read_skill", skill="notebook")
     changed = skill_text("notebook", description="New purpose.", body="Be thorough.")
-    (notebook / "SKILL.md").write_text(changed)
+    write(notebook / "SKILL.md", changed)
     second = notebook.parent / "second"
     second.mkdir()
-    (second / "SKILL.md").write_text(skill_text("second"))
+    write(second / "SKILL.md", skill_text("second"))
 
     assert "Be thorough." in call(server, "read_skill", skill="notebook")
     assert "skills/notebook | New purpose." in call(server, "get_graph")
@@ -228,7 +233,7 @@ def test_a_broken_skill_is_marked_and_the_others_still_load(
     broken = vault_path / "skills" / "broken"
     broken.mkdir()
     if text is not None:
-        (broken / "SKILL.md").write_text(text)
+        write(broken / "SKILL.md", text)
     # A broken skill is there before the start: the server must start anyway.
     settings = Settings(mode=Mode.LOCAL, port=8000, vault_path=vault_path, github=None)
     server = create_server(settings)
