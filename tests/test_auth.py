@@ -81,6 +81,20 @@ def test_only_read_access_to_github_profile_is_requested() -> None:
 # --- A login that GitHub dropped makes the client log in again ----------------------------------
 
 
+def test_refresh_tokens_stay_short_enough_for_gemini() -> None:
+    provider = make_provider()
+    provider.set_mcp_path("/mcp")
+    token = provider.jwt_issuer.issue_refresh_token(
+        client_id="e3da1508-158b-429c-ba41-178fd0184406",
+        scopes=GITHUB_SCOPES,
+        jti="j" * 43,
+        expires_in=3600,
+        grant_id="g" * 43,
+    )
+    assert len(token) < 450
+    assert provider.jwt_issuer.verify_token(token, expected_token_use="refresh")["jti"] == "j" * 43
+
+
 def github_refresh_fails_with(monkeypatch: pytest.MonkeyPatch, error: str) -> None:
     """Pretend GitHub rejects the refresh of the stored login with this error code."""
 

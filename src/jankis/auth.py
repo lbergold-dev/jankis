@@ -54,6 +54,22 @@ class OwnerOnlyGitHubProvider(GitHubProvider):
         self._allowed_redirect_uris = allowed_redirect_uris
         self._reported_clients: set[str] = set()
 
+    def set_mcp_path(self, mcp_path: str | None) -> None:
+        """Keep refresh tokens as short as they were before FastMCP 4.2.7.
+
+        Since then they also name their grant, 509 instead of 437 characters. With that, Gemini
+        fetched its token and then gave up without an error (2026-12-22). FastMCP does not need the
+        name: without it, it looks the grant up in its own storage.
+        """
+        super().set_mcp_path(mcp_path)  # makes a new token issuer
+        issue = self.jwt_issuer.issue_refresh_token
+
+        def issue_without_grant(**claims: Any) -> str:
+            claims.pop("grant_id", None)
+            return issue(**claims)
+
+        self.jwt_issuer.issue_refresh_token = issue_without_grant
+
     async def load_access_token(self, token: str) -> AccessToken | None:
         access_token = await super().load_access_token(token)
         if access_token is None:
